@@ -816,7 +816,7 @@
         <li><strong>正交漂移拦截（为什么必须同时约束 $\tilde{\Delta}_l$ 与 $\widetilde{\mathrm{KL}}_l$）</strong>：在 Pick-a-Pic 上，败图往往共享正向美学偏移，实测 $\langle \delta_l, e_l\rangle &lt; 0$，从而即便 $\widetilde{\mathrm{KL}}_l$ 很大，$\tilde{\Delta}_l = \frac{2\langle \delta_l, e_l\rangle}{s_l} + \widetilde{\mathrm{KL}}_l$ 仍可能保持为负。加入 $\widetilde{\mathrm{KL}}_l &lt; l_{\mathrm{cap}}$ 门控后，只要败图相对偏移范数达到 $\sqrt{l_{\mathrm{cap}}} \approx 11.2\%$，无论内积方向如何，立即触发 $a_l = 0$，保证 $\frac{\partial \tilde{\Delta}_l^{\mathrm{eff}}}{\partial \delta_l} \equiv \mathbf{0}$。</li>
         <li><strong>50/50 边际预算分配</strong>：记对比铰链为 $\mathcal{L}_{\mathrm{pref}} = \max\!\big(0,\, \tau - (\tilde{\Delta}_l^{\mathrm{eff}} - \tilde{\Delta}_w)\big)$。由于恒有 $\tilde{\Delta}_l^{\mathrm{eff}} \le l_{\mathrm{cap}} = \frac{1}{2}\tau$，要使单样本达到零损失停止点 $\mathcal{L}_{\mathrm{pref}} = 0$，必须满足：
           $$\tilde{\Delta}_l^{\mathrm{eff}} - \tilde{\Delta}_w \ge \tau \implies -\tilde{\Delta}_w \ge \tau - \tilde{\Delta}_l^{\mathrm{eff}} \ge \tau - \frac{1}{2}\tau = \frac{1}{2}\tau = 0.0125$$
-          即<strong>败图至多贡献 50% 的目标 margin，其余至少 50% 必须由完全不截断、自带严格凸恢复力 $+\|\delta_w\|^2/s_w$ 的胜图分支完成</strong>！这直接解释了为什么 `v3` 从根本上消除了 `v1` 后期败图偷跑（`kl_ratio: 1.17 → 0.965`）。</li>
+          即<strong>败图至多贡献 50% 的目标 margin，其余至少 50% 必须由完全不截断、自带严格凸恢复力 $+\|\delta_w\|^2/s_w$ 的胜图分支完成</strong>！这直接解释了为什么 <code>v3</code> 从根本上消除了 <code>v1</code> 后期败图偷跑（<code>kl_ratio: 1.17 → 0.965</code>）。</li>
       </ol>
     </div>
 
@@ -1275,8 +1275,11 @@ function createLineChart(containerId, legendId, config) {
     for (const r of state.refs) {
       if (r.y < yMin || r.y > yMax) continue;
       const yp = sy(r.y);
+      const isLeft = r.align === "left";
+      const tx = isLeft ? (pad.l + 6) : (W - pad.r - 4);
+      const anchor = isLeft ? "start" : "end";
       refsHtml += `<line x1="${pad.l}" y1="${yp.toFixed(1)}" x2="${W - pad.r}" y2="${yp.toFixed(1)}" stroke="${r.color}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
-      refsHtml += `<text x="${W - pad.r - 4}" y="${(yp - 5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="600" fill="${r.color}">${r.label}</text>`;
+      refsHtml += `<text x="${tx}" y="${(yp - 5).toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="600" fill="${r.color}">${r.label}</text>`;
     }
 
     // Clip rect + paths
@@ -1434,8 +1437,8 @@ window.addEventListener("DOMContentLoaded", () => {
     yFmt: v => (v >= 0 ? "+" : "") + v.toFixed(4),
     refs: [
       { y: 0.0, color: "#64748b", label: "0.0" },
-      { y: 0.0125, color: "#d97706", label: "l_cap = +0.0125" },
-      { y: -0.0125, color: "#059669", label: "-τ_w = -0.0125" },
+      { y: 0.0125, color: "#d97706", label: "l_cap = +0.0125", align: "left" },
+      { y: -0.0125, color: "#059669", label: "-τ_w = -0.0125", align: "left" },
     ],
   });
 
