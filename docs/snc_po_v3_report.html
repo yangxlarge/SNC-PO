@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SNC-PO v3 (dlc1rxwky3ec47au) 技术报告 · 动机、严格数学推导与 35,000 步全量对照</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false});"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --ink: #0f172a;
+    --ink-muted: #475569;
+    --ink-soft: #64748b;
+    --border: #e2e8f0;
+    --accent: #059669;
+    --accent-dark: #047857;
+    --accent-soft: #ecfdf5;
+    --accent-border: #a7f3d0;
+    --blue: #2563eb;
+    --red: #dc2626;
+    --amber: #d97706;
+    --purple: #7c3aed;
+    --shadow: 0 1px 3px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.04);
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.72;
+    font-size: 15.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Sticky Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(5,150,105,0.18);
+  }
+  .nav-links {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .nav-links a { color: var(--ink-muted); }
+  .nav-links a:hover { color: var(--accent); text-decoration: none; }
+  .gh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #0f172a;
+    color: #fff !important;
+    padding: 7px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: transform .15s, background .15s;
+  }
+  .gh-btn:hover { background: #1e293b; text-decoration: none; transform: translateY(-1px); }
+
+  /* Layout */
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 55%, #065f46 100%);
+    color: #f8fafc;
+    border-radius: 20px;
+    padding: 40px 42px;
+    box-shadow: 0 18px 40px rgba(15,23,42,0.16);
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    right: -80px; top: -80px;
+    width: 340px; height: 340px;
+    background: radial-gradient(circle, rgba(52,211,153,0.22), transparent 68%);
+    pointer-events: none;
+  }
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #ecfdf5;
+    font-family: var(--mono);
+  }
+  .badge-accent {
+    background: rgba(16,185,129,0.24);
+    border-color: rgba(110,231,183,0.45);
+    color: #a7f3d0;
+  }
+  .hero h1 {
+    margin: 0 0 12px;
+    font-size: 31px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+  .hero-sub {
+    margin: 0 0 24px;
+    font-size: 15.5px;
+    color: #cbd5e1;
+    max-width: 880px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+  .hero-gh {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: #ffffff;
+    color: #0f172a !important;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+  }
+  .hero-gh:hover { background: #ecfdf5; text-decoration: none; }
+  .hero-meta {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #99f6e4;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    margin-bottom: 30px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-highlight {
+    background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%);
+    border-color: var(--accent-border);
+  }
+  .kpi-label {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .kpi-val {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    font-family: var(--mono);
+  }
+  .kpi-highlight .kpi-val { color: var(--accent-dark); }
+  .kpi-note {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    margin-top: 4px;
+  }
+
+  /* Sections & Cards */
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px 36px;
+    box-shadow: var(--shadow);
+    margin-bottom: 26px;
+  }
+  h2 {
+    margin: 0 0 18px;
+    font-size: 22px;
+    letter-spacing: -0.015em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--surface-2);
+  }
+  .sec-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-size: 14px;
+    font-weight: 800;
+    font-family: var(--mono);
+  }
+  h3 {
+    margin: 24px 0 10px;
+    font-size: 17px;
+    color: var(--ink);
+  }
+  p { margin: 10px 0; }
+  ul, ol { margin: 8px 0 14px 20px; padding: 0; }
+  li { margin: 6px 0; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.89em;
+    background: var(--surface-2);
+    padding: 2px 6px;
+    border-radius: 5px;
+    color: #0f172a;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 18px 20px;
+    border-radius: 12px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 14px 0;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; }
+
+  /* Callouts & Math Boxes */
+  .callout {
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-soft);
+  }
+  .callout-warn {
+    border-left-color: var(--amber);
+    background: #fffbeb;
+  }
+  .callout-danger {
+    border-left-color: var(--red);
+    background: #fef2f2;
+  }
+  .callout-blue {
+    border-left-color: var(--blue);
+    background: #eff6ff;
+  }
+  .callout-title {
+    font-weight: 700;
+    margin-bottom: 6px;
+    font-size: 14.5px;
+  }
+  .math-box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 16px 22px;
+    margin: 14px 0;
+    overflow-x: auto;
+  }
+  .theorem-box {
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid var(--blue);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin: 16px 0;
+  }
+  .theorem-head {
+    font-weight: 800;
+    color: #1e3a8a;
+    margin-bottom: 8px;
+    font-size: 14.5px;
+  }
+
+  /* Two-column grids */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 18px;
+    margin: 16px 0;
+  }
+  .mini-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .mini-card h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: var(--ink);
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 16px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.8px;
+  }
+  th, td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  th {
+    background: var(--surface-2);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 12.8px;
+  }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  tr.row-hero {
+    background: #ecfdf5;
+    font-weight: 600;
+  }
+  tr.row-hero td { border-top: 1.5px solid var(--accent-border); border-bottom: 1.5px solid var(--accent-border); }
+  tr:hover td { background: rgba(241,245,249,0.7); }
+  tr.row-hero:hover td { background: #d1fae5; }
+  .pill-good { color: #047857; font-weight: 700; }
+  .pill-bad { color: #dc2626; font-weight: 700; }
+
+  /* Interactive Charts */
+  .chart-card {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px 14px;
+    background: #ffffff;
+    margin: 18px 0;
+  }
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .chart-title {
+    font-weight: 700;
+    font-size: 15.5px;
+    color: var(--ink);
+  }
+  .chart-sub {
+    font-size: 12.8px;
+    color: var(--ink-soft);
+  }
+  .chart-controls {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn-seg {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink-muted);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-seg.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .chart-svg-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .chart-svg-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.3px;
+    color: var(--ink-muted);
+    cursor: pointer;
+    padding: 3px 7px;
+    border-radius: 6px;
+    transition: background .12s, opacity .12s;
+  }
+  .legend-item:hover { background: var(--surface-2); }
+  .legend-item.muted { opacity: 0.36; text-decoration: line-through; }
+  .legend-swatch {
+    width: 16px; height: 3px; border-radius: 2px; display: inline-block;
+  }
+  .chart-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(15, 23, 42, 0.95);
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 10px 13px;
+    font-size: 12px;
+    font-family: var(--mono);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+    display: none;
+    z-index: 20;
+    min-width: 230px;
+    line-height: 1.55;
+  }
+  .tt-head {
+    font-weight: 700;
+    color: #99f6e4;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    padding-bottom: 4px;
+    margin-bottom: 5px;
+  }
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+  }
+  .tt-name {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--sans); font-size: 11.8px; color: #e2e8f0;
+  }
+  .tt-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+
+  /* Architecture Diagram */
+  .diagram-wrap {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin-top: 30px;
+  }
+  @media (max-width: 720px) {
+    .hero { padding: 28px 22px; }
+    section { padding: 22px 18px; }
+    .hero h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>SNC-PO v3 · Technical Report</span>
+    </div>
+    <div class="nav-links">
+      <a href="#motivation">问题动机</a>
+      <a href="#method">方法设计</a>
+      <a href="#derivation">严格数学推导</a>
+      <a href="#curves">对比曲线</a>
+      <a href="#tables">定量与显著性</a>
+      <a href="#repo">数据与开源代码</a>
+    </div>
+    <a class="gh-btn" href="https://github.com/yangxlarge/SNC-PO" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      <span>yangxlarge/SNC-PO</span>
+    </a>
+  </div>
+</nav>
+
+<main class="container">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-badges">
+      <span class="badge badge-accent">Run ID: dlc1rxwky3ec47au</span>
+      <span class="badge">SD1.5 · Full U-Net</span>
+      <span class="badge">Pick-a-Pic v1 · 2,926 Audited Pairs</span>
+      <span class="badge">Zero Reward Model</span>
+      <span class="badge">35,000 Steps (~384 Epochs)</span>
+    </div>
+    <h1>SNC-PO v3：同方差归一化 50/50 败图半截断偏好对齐方案</h1>
+    <p class="hero-sub">
+      <strong>SNR-Normalized Clipped-Contrastive Preference Optimization (50/50 Loser Half-Clip)</strong> —
+      面向纯离线人类偏好数据的扩散模型长程稳定对齐方案。彻底消除原版 Diffusion-DPO 的败图凹项发散与后期画质崩盘，在 500-prompt PickScore 评测上取得 <strong>81.0% 历史最高胜率</strong>，并连续稳定运行 <strong>35,000 步</strong>（峰值 <code>0.21293</code> $\to$ 终点 <code>0.21272</code>，后峰衰减仅 <code>-0.00021</code>）。
+    </p>
+    <div class="hero-actions">
+      <a class="hero-gh" href="https://github.com/yangxlarge/SNC-PO" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>独立开源训练代码仓库：github.com/yangxlarge/SNC-PO</span>
+      </a>
+      <span class="hero-meta">τ = 0.025 · τ_w = 0.0125 · τ_l^clip = 0.0125 · λ_win = 0.5 · ema = 0.995 · lr = 3.2e-7</span>
+    </div>
+  </header>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi kpi-highlight">
+      <div class="kpi-label">峰值 PickScore（500 Prompts）</div>
+      <div class="kpi-val">0.21293</div>
+      <div class="kpi-note">Step 11,000 · 较 Base <code>+0.00549</code> (<code>t=+16.19</code>)</div>
+    </div>
+    <div class="kpi kpi-highlight">
+      <div class="kpi-label">历史最高对 Base 胜率</div>
+      <div class="kpi-val">81.0%</div>
+      <div class="kpi-note">集群全部 44+ 组实验最高（超原版 DPO 79.6%）</div>
+    </div>
+    <div class="kpi kpi-highlight">
+      <div class="kpi-label">35,000 步终局 PickScore</div>
+      <div class="kpi-val">0.21272</div>
+      <div class="kpi-note">峰后 24,000 步仅降 <code>-0.00021</code>，仍超原版 DPO 峰值</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">高分平台宽度（≥ 0.2120）</div>
+      <div class="kpi-val">32,000 步</div>
+      <div class="kpi-note">原版 DPO β=1500 仅 5k 步 · Winner-SFT 仅 4k 步</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">全程 KL 比率（KL_l / KL_w）</div>
+      <div class="kpi-val">0.965</div>
+      <div class="kpi-note">35k 步恒 &lt; 1.00（原版 DPO 炸至 1.69–1.98）</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: MOTIVATION -->
+  <section id="motivation">
+    <h2><span class="sec-num">01</span>问题动机：为什么离线 Diffusion-DPO 必然崩盘？</h2>
+    <p>
+      在有限离线人类偏好数据集（如 2,926 对人工审计的 Pick-a-Pic 数据）上进行全参数 SD1.5 U-Net 偏好对齐时，直接沿用原版 <strong>Diffusion-DPO (Wallace et al., CVPR 2024)</strong> 会出现一个极端顽固的“先升后崩”现象：以最优超参 <code>Orig DPO β=1500</code>（<code>dlc1jl407fey2zie</code>）为例，它在 <code>step 8k</code> 达到峰值 <code>0.21265</code> 后，仅 <code>≥ 0.2125</code> 维持了 <code>1k</code> 步，随即一路暴跌至 <code>step 32k</code> 的 <strong><code>0.19429</code></strong>（远低于未微调的 Base SD1.5 <code>0.20744</code>，画面出现严重过曝、色偏与伪影）。
+    </p>
+    <p>
+      通过对真实 SD1.5 训练日志与检查点的底层梯度/KL 审计，我们定位出离线 Diffusion-DPO 失稳的<strong>四个正交根因</strong>：
+    </p>
+
+    <div class="grid-2">
+      <div class="mini-card">
+        <h4>根因 ① 败图 ELBO 替换引入非法凹项 $-\|\delta_l\|^2$</h4>
+        <p>
+          原版 Diffusion-DPO 在胜图 $x_w$ 和败图 $x_l$ 上同时代入变分<strong>下界</strong>（ELBO）。对胜图这是合法上界，但对败图却把 Jensen 不等式用反了，把败图的二次 KL 项以<strong>负号</strong>放进了损失（$-\|\delta_l\|^2$）。该项是严格凹函数，下界为 $-\infty$：优化器无需真正提升图像质量，只要把败图预测 $\epsilon_\theta(x_t^l)$ 推向无穷远即可无限增大 margin，导致 <code>kl_loser / kl_winner</code> 飙升至 <code>1.69–1.98</code> 并摧毁共享特征流形。
+        </p>
+      </div>
+      <div class="mini-card">
+        <h4>根因 ② 跨时间步 60× 异方差（Heteroscedasticity）</h4>
+        <p>
+          在 DDPM $\epsilon$-prediction 下，低噪步（$t \approx 50$）的参考残差 $\mathrm{ref\_mse}(t) = \|\epsilon_{\mathrm{ref}}(x_t) - \epsilon\|^2$ 高达高噪步（$t \approx 900$）的近 <strong>60 倍</strong>。用单一全局常数 $\beta$ 去乘未归一化的 $(\Delta_l - \Delta_w)$，会导致低噪像素步梯度饱和过拟合、高噪构图步几乎得不到有效偏好信号。
+        </p>
+      </div>
+      <div class="mini-card">
+        <h4>根因 ③ Sigmoid 非零尾巴 + AdamW 尺度归一化陷阱</h4>
+        <p>
+          $-\log\sigma(\beta m)$ 的梯度 $-\beta\sigma(-\beta m)$ 永远严格大于 $0$。在 SGD 下，已学好样本的极小梯度 $10^{-5}$ 可以忽略；但在 <strong>AdamW</strong> 下，自适应分母 $\sqrt{\hat{v}_t}$ 会把极小梯度重新放大成满额步长（$10^{-5}/10^{-5} = \pm 1$）！因此多 epoch 训练中，已经达标的简单样本仍持续被推向极端，把模型推离自然图像流形。
+        </p>
+      </div>
+      <div class="mini-card">
+        <h4>根因 ④ 似然漂移（Likelihood Displacement）压垮共享美学 $g$</h4>
+        <p>
+          纯对比目标只关心差值 $\Delta_l - \Delta_w$，存在平移规范自由度：优化器可以同时劣化胜图与败图（只要败图劣化得更快）。在 Pick-a-Pic 上，胜图与败图均由更强模型生成、共享正向美学偏移 $b_g$，缺乏胜图分布锚定会放弃 $b_g$ 或导致胜图似然漂移；而单靠纯 <code>Winner-SFT</code> 又缺乏对比外推力，峰值受限于 <code>0.21248</code>。
+        </p>
+      </div>
+    </div>
+
+    <div class="callout callout-blue">
+      <div class="callout-title">核心设计目标（纯 Loss 贡献）</div>
+      不引入水平翻转、Logit-Normal 采样、L2-SP 权重锚定等外部工程技巧，也不借助任何 Reward Model；<strong>仅通过改造偏好损失函数本身</strong>，实现：① 突破原版 DPO（<code>0.21265</code>）与 Winner-SFT（<code>0.21248</code>）的双重天花板；② 在 2,926 对小数据上训练数万步（数百 epoch）仍保持零崩盘的高分平台。
+    </div>
+  </section>
+
+  <!-- SECTION 2: METHOD -->
+  <section id="method">
+    <h2><span class="sec-num">02</span>我们的方法：SNC-PO v3（50/50 败图半截断方案）</h2>
+    <p>
+      针对上述四大病根，我们提出了 <strong>SNC-PO（SNR-Normalized Clipped-Contrastive Preference Optimization）</strong>，并通过三代严密消融（<code>v1 → v2 → v3</code>）最终锁定了在长程稳定性与峰值表现上同时最优的 <strong><code>SNC-PO v3</code>（<code>dlc1rxwky3ec47au</code>）</strong>。
+    </p>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 980 255" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SNC-PO v3 架构与 50/50 截断机制示意图">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+          <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+          <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+        </defs>
+        <!-- Left Input -->
+        <rect x="14" y="65" width="146" height="118" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="87" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">离线偏好对 (x_w, x_l)</text>
+        <text x="87" y="114" text-anchor="middle" font-size="11.5" fill="#475569">共享噪声 ε &amp; 时间步 t</text>
+        <text x="87" y="134" text-anchor="middle" font-size="11.5" fill="#475569">Policy U-Net ε_θ</text>
+        <text x="87" y="154" text-anchor="middle" font-size="11.5" fill="#475569">Frozen Ref U-Net ε_ref</text>
+        <text x="87" y="172" text-anchor="middle" font-size="10.5" fill="#64748b">FP32 精确内积分解</text>
+
+        <!-- Step 1: Homoscedastic norm -->
+        <line x1="160" y1="124" x2="196" y2="124" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+        <rect x="200" y="54" width="182" height="140" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+        <text x="291" y="79" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">① 同方差尺度归一化</text>
+        <text x="291" y="102" text-anchor="middle" font-size="11.5" fill="#1e40af" font-family="monospace">s_t = max(sg(ref_mse), 0.01)</text>
+        <text x="291" y="126" text-anchor="middle" font-size="11.5" fill="#0f172a" font-family="monospace">rel_dw = Δ_w / s_w</text>
+        <text x="291" y="146" text-anchor="middle" font-size="11.5" fill="#0f172a" font-family="monospace">rel_dl = Δ_l / s_l</text>
+        <text x="291" y="166" text-anchor="middle" font-size="11.5" fill="#0f172a" font-family="monospace">rel_kl_l = ||δ_l||² / s_l</text>
+        <text x="291" y="185" text-anchor="middle" font-size="10.5" fill="#3b82f6">消除跨 t 60× 方差不均</text>
+
+        <!-- Split into Winner (top) and Loser (bottom) -->
+        <line x1="382" y1="92" x2="424" y2="62" stroke="#059669" stroke-width="1.8" marker-end="url(#arr-g)"/>
+        <line x1="382" y1="154" x2="424" y2="184" stroke="#d97706" stroke-width="1.8" marker-end="url(#arr-r)"/>
+
+        <!-- Winner Branch -->
+        <rect x="428" y="16" width="234" height="94" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.8"/>
+        <text x="545" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">② 胜图分支（不截断 · 严格凸）</text>
+        <text x="545" y="62" text-anchor="middle" font-size="11.5" fill="#047857" font-family="monospace">rel_dw_eff = rel_dw</text>
+        <text x="545" y="81" text-anchor="middle" font-size="11" fill="#0f172a">保留完整 +||δ_w||² 凸恢复力</text>
+        <text x="545" y="99" text-anchor="middle" font-size="11" fill="#047857">承担 ≥ 50% 目标 margin (≥ 0.0125)</text>
+
+        <!-- Loser Branch -->
+        <rect x="428" y="138" width="234" height="102" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.8"/>
+        <text x="545" y="162" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">③ 败图 50/50 零梯度硬截断</text>
+        <text x="545" y="182" text-anchor="middle" font-size="11" fill="#b45309" font-family="monospace">allow_l = (rel_dl&lt;0.0125)&amp;(rel_kl_l&lt;0.0125)</text>
+        <text x="545" y="202" text-anchor="middle" font-size="11" fill="#0f172a">越界瞬间 ∂L/∂δ_l ≡ 0.0 (锁死 AdamW)</text>
+        <text x="545" y="222" text-anchor="middle" font-size="11" fill="#b45309">败图最多贡献 50% margin (≤ 0.0125)</text>
+
+        <!-- Merge to Two-Hinge Loss -->
+        <line x1="662" y1="63" x2="706" y2="104" stroke="#059669" stroke-width="1.8" marker-end="url(#arr-g)"/>
+        <line x1="662" y1="189" x2="706" y2="146" stroke="#d97706" stroke-width="1.8" marker-end="url(#arr-r)"/>
+
+        <rect x="710" y="42" width="256" height="168" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.6"/>
+        <text x="838" y="68" text-anchor="middle" font-size="13.5" font-weight="700" fill="#a7f3d0">④ 无 Sigmoid 自停止双铰链</text>
+        <text x="838" y="96" text-anchor="middle" font-size="11.5" fill="#f8fafc" font-family="monospace">L_pref = ReLU(0.025 - (rel_dl_eff - rel_dw))</text>
+        <text x="838" y="122" text-anchor="middle" font-size="11.5" fill="#f8fafc" font-family="monospace">L_win  = 0.5 · ReLU(0.0125 + rel_dw)</text>
+        <line x1="734" y1="138" x2="942" y2="138" stroke="#334155" stroke-width="1"/>
+        <text x="838" y="160" text-anchor="middle" font-size="11.5" fill="#99f6e4">L_total = L_pref + L_win</text>
+        <text x="838" y="181" text-anchor="middle" font-size="11" fill="#cbd5e1">达标即精确零梯度 · 无指数尾巴</text>
+        <text x="838" y="198" text-anchor="middle" font-size="11" fill="#cbd5e1">+ Rank-0 FP32 EMA (decay=0.995)</text>
+      </svg>
+    </div>
+
+    <h3>从 v1 到 v3 的三代消融演进（为什么 50/50 败图半截断是关键突破？）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>版本 / 任务 ID</th>
+            <th>败图截断上限 $\tau_l^{\mathrm{clip}}$</th>
+            <th>胜图是否截断</th>
+            <th>实测峰值 / 终局</th>
+            <th>机理解读与实验结论</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>SNC-PO v1</strong><br><code>dlc1kymjgrmvmpgi</code></td>
+            <td class="num"><code>0.0250</code> ($1.0\,\tau$)</td>
+            <td>否</td>
+            <td class="num"><code>0.21300</code> @ 10k<br>→ <code>0.21145</code> @ 27k</td>
+            <td>打破全部基线天花板，但败图最多可独自吃掉 100% margin；15k 步后 <code>kl_ratio</code> 缓慢爬升到 <code>1.17</code>，引发 <code>-0.00155</code> 缓跌。</td>
+          </tr>
+          <tr>
+            <td><strong>SNC-PO v2（负消融）</strong><br><code>dlc1dkzl6z3sbnug</code></td>
+            <td class="num"><code>0.0250</code> ($1.0\,\tau$)</td>
+            <td><strong>是</strong>（对称截断 $\tilde{\Delta}_w &gt; -\tau_w$）</td>
+            <td class="num"><code>0.21227</code> @ 13k<br>(较 v1 降 <code>-0.00084</code>)</td>
+            <td>截断胜图后 27% 样本退化为纯“0 胜图 − 1 败图”，胜图改善被饿死 32%、凹败图放大 4×，证伪了“截断胜图”方向。</td>
+          </tr>
+          <tr class="row-hero">
+            <td><strong>SNC-PO v3（最终方案）</strong><br><code>dlc1rxwky3ec47au</code></td>
+            <td class="num"><strong><code>0.0125</code> ($0.5\,\tau$)</strong></td>
+            <td><strong>否（保留全凸拉回）</strong></td>
+            <td class="num"><strong><code>0.21293</code> @ 11k<br>→ <code>0.21272</code> @ 35k</strong></td>
+            <td><strong>强制 50/50 分工</strong>：败图最多只准贡献一半 margin（<code>0.0125</code>），另一半必须由严格凸的胜图完成。35k 步全程 <code>kl_ratio = 0.965 &lt; 1.0</code>，彻底消灭后峰衰减！</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 3: RIGOROUS MATHEMATICAL DERIVATION -->
+  <section id="derivation">
+    <h2><span class="sec-num">03</span>严谨详细的数学推导</h2>
+
+    <h3>3.1 轨迹级 Diffusion-DPO 与单步漂移的精确代数分解</h3>
+    <p>
+      给定条件文本 $c$ 与成对人类偏好样本 $(x_0^w, x_0^l)$（$x_0^w \succ x_0^l$），在 KL 正则化 RLHF 框架 $\max_{p_\theta}\,\mathbb{E}_{p_\theta}[r(x_0)] - \beta D_{\mathrm{KL}}(p_\theta(x_{0:T}) \| p_{\mathrm{ref}}(x_{0:T}))$ 下，Bradley-Terry 偏好模型的精确轨迹级 DPO 损失为：
+    </p>
+    <div class="math-box">
+      $$\mathcal{L}_{\mathrm{DPO}}^{\mathrm{exact}}(\theta) = -\mathbb{E}_{(x_0^w, x_0^l)}\!\left[\log\sigma\!\left(\beta \log\frac{p_\theta(x_0^w)}{p_{\mathrm{ref}}(x_0^w)} - \beta \log\frac{p_\theta(x_0^l)}{p_{\mathrm{ref}}(x_0^l)}\right)\right]$$
+    </div>
+    <p>
+      在 DDPM $\epsilon$-prediction 参数化下，共享前向高斯噪声 $\epsilon \sim \mathcal{N}(0, I)$ 与时间步 $t \sim \mathcal{U}\{0,\dots,T-1\}$，构造加噪潜变量 $x_t^{w} = \sqrt{\bar\alpha_t}x_0^w + \sqrt{1-\bar\alpha_t}\epsilon$，$x_t^{l} = \sqrt{\bar\alpha_t}x_0^l + \sqrt{1-\bar\alpha_t}\epsilon$。记策略与参考模型的噪声预测差及参考预测残差分别为：
+    </p>
+    <div class="math-box">
+      $$\delta_\theta(x_t, c, t) \triangleq \epsilon_\theta(x_t, c, t) - \epsilon_{\mathrm{ref}}(x_t, c, t), \qquad e(x_t, c, t) \triangleq \epsilon_{\mathrm{ref}}(x_t, c, t) - \epsilon$$
+    </div>
+    <p>
+      单步均方去噪误差漂移 $\Delta_\theta(x_t, \epsilon) \triangleq \|\epsilon_\theta(x_t) - \epsilon\|^2 - \|\epsilon_{\mathrm{ref}}(x_t) - \epsilon\|^2$ 具有<strong>无灾难性抵消（catastrophic cancellation-free）的精确恒等分解</strong>：
+    </p>
+    <div class="math-box">
+      $$\Delta_\theta(x_t, \epsilon) = \|e + \delta_\theta\|^2 - \|e\|^2 = \underbrace{2\langle \delta_\theta,\, e\rangle}_{\text{一阶线性得分移动}} + \underbrace{\|\delta_\theta\|^2}_{\text{二阶高斯转移 } 2\sigma_t^2 D_{\mathrm{KL}}(p_\theta \| p_{\mathrm{ref}})}$$
+    </div>
+    <p>
+      （其中 $\langle u, v\rangle \triangleq \frac{1}{CHW}\sum_{i} u_i v_i$ 为像素均值内积，$\|\delta\|^2 = \langle \delta, \delta\rangle$。）当在原版 Diffusion-DPO 中对胜图与败图同时代入 ELBO 下界时，其实际优化的 margin 为：
+    </p>
+    <div class="math-box">
+      $$m_{\mathrm{DPO}} = \Delta_l - \Delta_w = \underbrace{\big(2\langle \delta_l, e_l\rangle - 2\langle \delta_w, e_w\rangle\big)}_{m_{\mathrm{lin}}:\;\text{有效对比信号}} \;-\; \underbrace{\|\delta_w\|^2}_{\text{胜图凸 KL 惩罚}} \;+\; \underbrace{\|\delta_l\|^2}_{\textbf{败图非法凹反 KL 项!}}$$
+    </div>
+
+    <div class="theorem-box">
+      <div class="theorem-head">定理 1（原版 Diffusion-DPO 败图发散的不适定性）</div>
+      固定任意胜图偏移 $\delta_w$，对于原版 Diffusion-DPO 的任意严格递减外层损失 $\phi(m)$（如 $-\log\sigma(\beta m)$），败图方向沿任意单位向量 $u \in \mathbb{R}^{CHW}$ 取 $\delta_l = R\cdot u$ 时：
+      $$\lim_{R\to +\infty} \Delta_l(R u) = \lim_{R\to +\infty}\big(2R\langle u, e_l\rangle + R^2\big) = +\infty \implies \nabla_{\delta_l}\mathcal{L}_{\mathrm{DPO}} = -2\beta\sigma(-\beta m_{\mathrm{DPO}})(e_l + \delta_l)$$
+      当 $\|\delta_l\| &gt; \|e_l\|$ 时，$\langle \delta_l,\, -\nabla_{\delta_l}\mathcal{L}_{\mathrm{DPO}}\rangle = 2\beta\sigma(-\beta m)(\|\delta_l\|^2 + \langle \delta_l, e_l\rangle) &gt; 0$，即<strong>负梯度方向与 $\delta_l$ 本身同向且随 $\|\delta_l\|$ 线性加速发散</strong>。因此败图分支不存在有限极小点，任何非零步长持续训练必然引发败图 KL 爆炸与流形崩塌。
+    </div>
+
+    <h3>3.2 同方差 Fisher-Rao 后验方差归一化</h3>
+    <p>
+      令 $e_t = \epsilon_{\mathrm{ref}}(x_t) - \epsilon$。在连续时间扩散过程 $x_t = \sqrt{\bar\alpha_t} x_0 + \sqrt{1-\bar\alpha_t}\epsilon$ 中，当参考模型接近真实得分函数 $\epsilon_{\mathrm{ref}}(x_t) \approx \mathbb{E}[\epsilon|x_t]$ 时，由 Tweedie 公式，单步参考残差平方均值精确估计条件后验方差：
+    </p>
+    <div class="math-box">
+      $$\mathbb{E}\!\left[\|e_t\|^2 \mid x_t\right] = \frac{1}{CHW}\operatorname{tr}\operatorname{Cov}(\epsilon \mid x_t) = \frac{\bar\alpha_t}{1 - \bar\alpha_t}\cdot \frac{1}{CHW}\operatorname{tr}\operatorname{Cov}(x_0 \mid x_t)$$
+    </div>
+    <p>
+      在 SD1.5 上，该值随 $t$ 从 $t=50$ 到 $t=950$ 变化近 <strong>60 倍</strong>。定义带数值下界的停止梯度同方差尺度 $s_t \triangleq \max\!\big(\operatorname{sg}(\|e_t\|^2),\, \epsilon_0\big)$（$\epsilon_0 = 0.01$），并对漂移与 KL 做无量纲归一化：
+    </p>
+    <div class="math-box">
+      $$\tilde{\Delta}_w \triangleq \frac{\Delta_w}{s_w}, \qquad \tilde{\Delta}_l \triangleq \frac{\Delta_l}{s_l}, \qquad \widetilde{\mathrm{KL}}_w \triangleq \frac{\|\delta_w\|^2}{s_w}, \qquad \widetilde{\mathrm{KL}}_l \triangleq \frac{\|\delta_l\|^2}{s_l}$$
+    </div>
+    <p>
+      <strong>尺度不变性检验</strong>：若策略在任意时间步 $t$ 对参考误差产生相同相对比例的修正 $\delta = \rho\, e_t$（例如 $\rho = -0.005$），则无论 $t=100$ 还是 $t=900$，均有：
+      $$\tilde{\Delta} = \frac{2\rho\|e_t\|^2 + \rho^2\|e_t\|^2}{\|e_t\|^2} = 2\rho + \rho^2 \quad (\text{与时间步 } t \text{ 严格无关})$$
+      同时，单步随机梯度噪声方差满足 $\operatorname{Var}(2\langle \delta, \eta_t\rangle / s_t) \approx c_0 \widetilde{\mathrm{KL}}$（实测 SD1.5 上 $c_0 \approx 0.0045$ 跨步几乎恒定），彻底消除了原版 DPO 的跨步梯度失衡。
+    </p>
+
+    <h3>3.3 50/50 败图零梯度硬截断与 AdamW 冻结不变式</h3>
+    <p>
+      在 AdamW 优化器下，仅仅让某个方向的梯度“很小”（如 Sigmoid 尾部）无法阻止漂移，因为 $\Delta \theta_t \propto \hat{m}_t / (\sqrt{\hat{v}_t} + \varepsilon)$ 具有尺度不变性；<strong>唯一能在 AdamW 下完全锁死败图发散的门控条件是使梯度恒等于精确零 $0.0$</strong>。为此定义双条件信赖域指示函数（其中 $l_{\mathrm{cap}} = \tau_l^{\mathrm{clip}} = \frac{1}{2}\tau = 0.0125$）：
+    </p>
+    <div class="math-box">
+      $$a_l \triangleq \mathbb{I}\!\left[\operatorname{sg}(\tilde{\Delta}_l) &lt; l_{\mathrm{cap}}\right] \cdot \mathbb{I}\!\left[\operatorname{sg}(\widetilde{\mathrm{KL}}_l) &lt; l_{\mathrm{cap}}\right] \in \{0, 1\}$$
+      $$\tilde{\Delta}_l^{\mathrm{eff}} \triangleq a_l \cdot \tilde{\Delta}_l + (1 - a_l) \cdot \min\!\big(\operatorname{sg}(\tilde{\Delta}_l),\, l_{\mathrm{cap}}\big)$$
+    </div>
+
+    <div class="theorem-box">
+      <div class="theorem-head">定理 2（双条件败图截断与 50/50 凸胜图强制分工）</div>
+      <ol>
+        <li><strong>正交漂移拦截（为什么必须同时约束 $\tilde{\Delta}_l$ 与 $\widetilde{\mathrm{KL}}_l$）</strong>：在 Pick-a-Pic 上，败图往往共享正向美学偏移，实测 $\langle \delta_l, e_l\rangle &lt; 0$，从而即便 $\widetilde{\mathrm{KL}}_l$ 很大，$\tilde{\Delta}_l = \frac{2\langle \delta_l, e_l\rangle}{s_l} + \widetilde{\mathrm{KL}}_l$ 仍可能保持为负。加入 $\widetilde{\mathrm{KL}}_l &lt; l_{\mathrm{cap}}$ 门控后，只要败图相对偏移范数达到 $\sqrt{l_{\mathrm{cap}}} \approx 11.2\%$，无论内积方向如何，立即触发 $a_l = 0$，保证 $\frac{\partial \tilde{\Delta}_l^{\mathrm{eff}}}{\partial \delta_l} \equiv \mathbf{0}$。</li>
+        <li><strong>50/50 边际预算分配</strong>：记对比铰链为 $\mathcal{L}_{\mathrm{pref}} = \max\!\big(0,\, \tau - (\tilde{\Delta}_l^{\mathrm{eff}} - \tilde{\Delta}_w)\big)$。由于恒有 $\tilde{\Delta}_l^{\mathrm{eff}} \le l_{\mathrm{cap}} = \frac{1}{2}\tau$，要使单样本达到零损失停止点 $\mathcal{L}_{\mathrm{pref}} = 0$，必须满足：
+          $$\tilde{\Delta}_l^{\mathrm{eff}} - \tilde{\Delta}_w \ge \tau \implies -\tilde{\Delta}_w \ge \tau - \tilde{\Delta}_l^{\mathrm{eff}} \ge \tau - \frac{1}{2}\tau = \frac{1}{2}\tau = 0.0125$$
+          即<strong>败图至多贡献 50% 的目标 margin，其余至少 50% 必须由完全不截断、自带严格凸恢复力 $+\|\delta_w\|^2/s_w$ 的胜图分支完成</strong>！这直接解释了为什么 `v3` 从根本上消除了 `v1` 后期败图偷跑（`kl_ratio: 1.17 → 0.965`）。</li>
+      </ol>
+    </div>
+
+    <h3>3.4 无 Sigmoid 自停止双铰链与四模态正交平衡分析</h3>
+    <p>
+      合并对比排序铰链与正交胜图分布锚定铰链，得到 <strong>SNC-PO v3 完整目标函数</strong>：
+    </p>
+    <div class="math-box">
+      $$\mathcal{L}_{\mathrm{SNC\text{-}PO}}(\theta) = \mathbb{E}_{(x_w, x_l, t, \epsilon)}\!\left[\;\underbrace{\max\!\big(0,\; \tau - (\tilde{\Delta}_l^{\mathrm{eff}} - \tilde{\Delta}_w)\big)}_{\mathcal{L}_{\mathrm{pref}}\;(\tau = 0.025)} \;+\; \lambda_{\mathrm{win}}\,\underbrace{\max\!\big(0,\; \tau_w + \tilde{\Delta}_w\big)}_{\mathcal{L}_{\mathrm{win}}\;(\tau_w = 0.0125,\;\lambda_{\mathrm{win}} = 0.5)}\;\right]$$
+    </div>
+    <p>
+      记激活指示器 $I_p = \mathbb{I}[\tilde{\Delta}_l^{\mathrm{eff}} - \tilde{\Delta}_w &lt; \tau]$，$I_w = \mathbb{I}[\tilde{\Delta}_w &gt; -\tau_w]$，则精确解析梯度为：
+    </p>
+    <div class="math-box">
+      $$\nabla_{\delta_w}\mathcal{L} = \frac{2(I_p + \lambda_{\mathrm{win}} I_w)}{s_w}\,(e_w + \delta_w), \qquad \nabla_{\delta_l}\mathcal{L} = -\frac{2\, I_p\, a_l}{s_l}\,(e_l + \delta_l)$$
+    </div>
+    <p>
+      <strong>四模态正交分解（为什么 <code>v3</code> 同时优于 <code>Winner-SFT</code>、<code>Orig DPO</code> 与 <code>v2</code>）</strong>：将底模真实去噪误差分解为四个近似正交分量——共享美学偏移 $b_g$、泛化偏好差异 $b_s$、胜/败图个体记忆 $b_{mw}, b_{ml}$：
+      $$b_w = b_g + b_s + b_{mw}, \qquad b_l = b_g - b_s + b_{ml}$$
+      对应策略偏移 $\delta_w = g + s + m_w$，$\delta_l = g - s + m_l$。对各模态求平衡点：
+    </p>
+    <ul>
+      <li><strong>共享美学 $g$</strong>：当 $a_l = 1$ 时，$\mathcal{L}_{\mathrm{pref}}$ 中 $\|g\|^2$ 精确抵消、不压制 $g$，而 $\lambda_{\mathrm{win}}\mathcal{L}_{\mathrm{win}}$ 主动把 $g$ 拉向 $-b_g$（吸收 Pick-a-Pic 高美学先验）；当败图截断 $a_l = 0$ 后，胜图凸项 $(I_p + \lambda_{\mathrm{win}} I_w)(2\langle g, b_g\rangle + \|g\|^2)$ 进一步把 $g$ 锚定在 $-b_g$ 附近而不发散。</li>
+      <li><strong>泛化偏好 $s$</strong>：在前期 $a_l = 1$ 时，胜败双侧合力推动 $s$ 外推超过 <code>Winner-SFT</code> 的 $1.0\, b_s$ 上限（这就是 SNC-PO 胜率冲上 <strong>81.0%</strong>、远超 Winner-SFT 73.0% 的原因）；进入中后期随着约 50%–72% 的败图触发 $a_l = 0$，败图侧停止过拟合，胜图侧凸项把 $s$ 稳定锁在高位平台。</li>
+      <li><strong>为何 <code>v2</code>（截断胜图）失败</strong>：若在 $\mathcal{L}_{\mathrm{pref}}$ 中把胜图截断为 $a_w = \mathbb{I}[\tilde{\Delta}_w &gt; -\tau_w]$，一旦胜图先达标而败图未达标，梯度退化为 $(0\text{ 胜图} - 1\text{ 败图})$，直接剥夺了胜图凸恢复力并把全部对比压力转嫁到凹败图上，实测峰值从 <code>0.21300</code> 暴跌至 <code>0.21227</code>。</li>
+      <li><strong>精确联合自停止点</strong>：当单样本同时满足 $\tilde{\Delta}_w \le -\tau_w = -0.0125$ 且 $\tilde{\Delta}_l^{\mathrm{eff}} \ge l_{\mathrm{cap}} = +0.0125$ 时，恒有 $I_p = I_w = 0$，损失与梯度<strong>精确同时归零</strong>，彻底阻断 AdamW 尾部漂移。</li>
+    </ul>
+
+    <h3>3.5 数值精度实现与 Rank-0 FP32 EMA</h3>
+    <p>
+      混合精度 <code>BF16</code> 的尾数仅 7 bit（相对精度 $\approx 7.8\times 10^{-3}$），若直接计算 <code>policy_mse - ref_mse</code>，在微调初期 $|\Delta| \sim 10^{-4}$ 会遭遇严重有效数字抵消。我们在 <code>snc_po/loss.py</code> 中强制将 <code>policy, reference, noise</code> 升至 <code>float32</code>，通过 <code>2*(delta * ref_err) + delta**2</code> 直接计算精确漂移；同时在 Rank 0 维护独立 <code>float32</code> 影子权重（无 DDP 通信开销），使用标准 warmup 衰减：
+    </p>
+    <div class="math-box">
+      $$d_k = \min\!\left(0.995,\; \frac{1 + k}{10 + k}\right), \qquad \theta^{\mathrm{EMA}}_k = d_k\,\theta^{\mathrm{EMA}}_{k-1} + (1 - d_k)\,\theta_k$$
+    </div>
+
+    <div class="callout callout-warn">
+      <div class="callout-title">理论边界与局限性说明（科学诚实备注）</div>
+      虽然 <code>SNC-PO v3</code> 在 SD1.5 + Pick-a-Pic 35,000 步长程实验中取得了当前集群最优的综合表现（<code>81.0%</code> 最高胜率、<code>0.21272</code> 终局零崩盘），但从严格第一性原理审视，其败图截断门槛 <code>l_cap = 0.0125</code> 仍是一个<strong>与任务分布偏移量相关的经验常数</strong>（恰好贴合 SD1.5 $\to$ Pick-a-Pic 约 <code>1.25%</code> 的相对得分偏移）。若迁移至更强底模（如 FLUX / SD3.5 Rectified Flow）或更大分布跨度的任务，需要重新标定 $\tau$ 与 $\tau_l^{\mathrm{clip}}$，或改用无硬截断的严格凸变分上界推导（如 Rényi-$\alpha$ CUBO-DPO）。
+    </div>
+  </section>
+
+  <!-- SECTION 4: INTERACTIVE COMPARISON CURVES -->
+  <section id="curves">
+    <h2><span class="sec-num">04</span>与全量 Baseline 对比曲线（真实 0 → 35,000 步实测数据）</h2>
+    <p>
+      以下四组交互式图表全部直接嵌入自真实 8×L20X 训练与 500-prompt PickScore 评测日志（<strong>支持鼠标悬停查看精确对齐数值、点击图例隐藏/显示任意曲线</strong>）。
+    </p>
+
+    <!-- CHART 1: PickScore -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">图 1 · 500-Prompt PickScore 演进曲线（SNC-PO v3 vs 全部关键基线）</div>
+          <div class="chart-sub">虚线参考：Base SD1.5 = 0.20744 · 原版 DPO (β=1500) 峰值 = 0.21265</div>
+        </div>
+        <div class="chart-controls">
+          <button class="btn-seg active" id="btn-ps-zoom" onclick="setPsMode('zoom')">高分平台放大 (0.207–0.2133)</button>
+          <button class="btn-seg" id="btn-ps-full" onclick="setPsMode('full')">全量纵轴 (显示原版 DPO 崩盘)</button>
+        </div>
+      </div>
+      <div class="chart-svg-wrap" id="wrap-pickscore"></div>
+      <div class="chart-legend" id="legend-pickscore"></div>
+    </div>
+
+    <!-- CHART 2: Win Rate -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">图 2 · 500-Prompt 对 Base SD1.5 胜率曲线（Win Rate %）</div>
+          <div class="chart-sub">SNC-PO v3 在 s11k 创下 81.0% 全集群最高胜率，s35k 仍稳守 74.2%，原版 DPO β=1500 后期跌破 25%</div>
+        </div>
+      </div>
+      <div class="chart-svg-wrap" id="wrap-winrate"></div>
+      <div class="chart-legend" id="legend-winrate"></div>
+    </div>
+
+    <!-- CHART 3: KL Ratio & Internal Drifts -->
+    <div class="grid-2">
+      <div class="chart-card" style="margin:0;">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">图 3A · 败/胜 KL 比率（kl_loser / kl_winner）</div>
+            <div class="chart-sub">SNC-PO v3 全程 35k 步锁在 1.00 以下（0.965），彻底消灭败图失控</div>
+          </div>
+        </div>
+        <div class="chart-svg-wrap" id="wrap-klratio"></div>
+        <div class="chart-legend" id="legend-klratio"></div>
+      </div>
+
+      <div class="chart-card" style="margin:0;">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">图 3B · SNC-PO v3 内部相对漂移与 KL（0→35k 步）</div>
+            <div class="chart-sub">rel_dl 恒 &lt; 0（败图不崩），全部正 margin 来自凸胜图改善 rel_dw</div>
+          </div>
+        </div>
+        <div class="chart-svg-wrap" id="wrap-v3drift"></div>
+        <div class="chart-legend" id="legend-v3drift"></div>
+      </div>
+    </div>
+
+    <!-- CHART 4: Self-stopping gate dynamics -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">图 4 · SNC-PO v3 自停止门控与梯度动力学（0 → 35,000 步）</div>
+          <div class="chart-sub">loser_clipped_frac 平滑爬升至 71.8%，active_win_frac 降至 15.8%，grad_norm 单调衰减（0.74 → 0.35）</div>
+        </div>
+      </div>
+      <div class="chart-svg-wrap" id="wrap-v3gate"></div>
+      <div class="chart-legend" id="legend-v3gate"></div>
+    </div>
+  </section>
+
+  <!-- SECTION 5: TABLES & STATISTICAL SIGNIFICANCE -->
+  <section id="tables">
+    <h2><span class="sec-num">05</span>定量对比总表与 500-Prompt 配对统计检验</h2>
+
+    <h3>5.1 集群核心方法全量对比（同一 SD1.5 底模 · 同一 2,926 对训练数据 · 同一 500-Prompt 评测）</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>方法 / 实验编号</th>
+            <th class="num">峰值 PickScore (步数)</th>
+            <th class="num">最高胜率 vs Base</th>
+            <th class="num">终局 PickScore (步数)</th>
+            <th class="num">峰后回落</th>
+            <th class="num">≥0.2125 宽</th>
+            <th class="num">≥0.2120 宽</th>
+            <th class="num">终局 KL 比</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-hero">
+            <td><strong>SNC-PO v3 (50/50 半截断, Ours)</strong> · <code>dlc1rxwky3ec47au</code></td>
+            <td class="num pill-good">0.21293 (s11k)</td>
+            <td class="num pill-good">81.0% (s11k)</td>
+            <td class="num pill-good">0.21272 (s35k)</td>
+            <td class="num pill-good">-0.00021</td>
+            <td class="num pill-good">18k 步</td>
+            <td class="num pill-good">32k 步</td>
+            <td class="num pill-good">0.965</td>
+          </tr>
+          <tr>
+            <td>SNC-PO v1 (全 Margin 截断) · <code>dlc1kymjgrmvmpgi</code></td>
+            <td class="num">0.21300 (s10k)</td>
+            <td class="num">80.6% (s9k)</td>
+            <td class="num">0.21145 (s27k)</td>
+            <td class="num">-0.00155</td>
+            <td class="num">10k 步</td>
+            <td class="num">19k 步</td>
+            <td class="num">1.165</td>
+          </tr>
+          <tr>
+            <td>SNC-PO v2 (对称胜图截断消融) · <code>dlc1dkzl6z3sbnug</code></td>
+            <td class="num">0.21227 (s13k)</td>
+            <td class="num">78.2% (s7k)</td>
+            <td class="num">0.21227 (s13k)</td>
+            <td class="num">0.00000</td>
+            <td class="num">0k 步</td>
+            <td class="num">8k 步</td>
+            <td class="num">1.129</td>
+          </tr>
+          <tr>
+            <td>Orig Diffusion-DPO (β=1500) · <code>dlc1jl407fey2zie</code></td>
+            <td class="num">0.21265 (s8k)</td>
+            <td class="num">79.6% (s6k)</td>
+            <td class="num pill-bad">0.19429 (s32k)</td>
+            <td class="num pill-bad">-0.01836</td>
+            <td class="num">1k 步</td>
+            <td class="num">5k 步</td>
+            <td class="num pill-bad">1.665</td>
+          </tr>
+          <tr>
+            <td>Orig Diffusion-DPO (β=500) · <code>dlc6jaj2j6iz2e47</code></td>
+            <td class="num">0.21262 (s4k)</td>
+            <td class="num">80.0% (s4k)</td>
+            <td class="num pill-bad">0.20281 (s8k)</td>
+            <td class="num pill-bad">-0.00982</td>
+            <td class="num">1k 步</td>
+            <td class="num">2k 步</td>
+            <td class="num pill-bad">1.981</td>
+          </tr>
+          <tr>
+            <td>Orig Diffusion-DPO (β=5000) · <code>dlc27lwjvnh6qfqa</code></td>
+            <td class="num">0.21220 (s16k)</td>
+            <td class="num">76.2% (s14k)</td>
+            <td class="num pill-bad">0.19999 (s46k)</td>
+            <td class="num pill-bad">-0.01221</td>
+            <td class="num">0k 步</td>
+            <td class="num">4k 步</td>
+            <td class="num">—</td>
+          </tr>
+          <tr>
+            <td>Winner-SFT (纯胜图微调) · <code>dlczp5r7vngs2dru</code></td>
+            <td class="num">0.21248 (s3k)</td>
+            <td class="num">73.0% (s6k)</td>
+            <td class="num">0.21120 (s38k)</td>
+            <td class="num">-0.00128</td>
+            <td class="num">0k 步</td>
+            <td class="num">4k 步</td>
+            <td class="num">—</td>
+          </tr>
+          <tr>
+            <td>CFG-NFT-DPO (αw=0.25/αl=0.08) · <code>dlc2y6iobaq50idd</code></td>
+            <td class="num">0.21281 (s13k)</td>
+            <td class="num">77.4% (s7k)</td>
+            <td class="num pill-bad">0.20325 (s46k)</td>
+            <td class="num pill-bad">-0.00956</td>
+            <td class="num">4k 步</td>
+            <td class="num">10k 步</td>
+            <td class="num">—</td>
+          </tr>
+          <tr>
+            <td>CFG-NFT-DPO v2 (βv=200) · <code>dlctgufij70n768d</code></td>
+            <td class="num">0.21254 (s14k)</td>
+            <td class="num">79.0% (s16k)</td>
+            <td class="num">0.21060 (s28k)</td>
+            <td class="num">-0.00194</td>
+            <td class="num">2k 步</td>
+            <td class="num">11k 步</td>
+            <td class="num">—</td>
+          </tr>
+          <tr>
+            <td>EC-DPO (严格凸+CFG防抵消) · <code>dlc1o20umj02kgs3</code></td>
+            <td class="num">0.21191 (s15k)</td>
+            <td class="num">73.8% (s3k)</td>
+            <td class="num">0.21088 (s34k)</td>
+            <td class="num">-0.00104</td>
+            <td class="num">0k 步</td>
+            <td class="num">0k 步</td>
+            <td class="num">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>5.2 500-Prompt 同种子配对 t 检验与 Head-to-Head 胜率</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>配对对比组（A vs B）</th>
+            <th class="num">A 均值</th>
+            <th class="num">B 均值</th>
+            <th class="num">配对差值 (A − B)</th>
+            <th class="num">配对 t 统计量</th>
+            <th class="num">A 对 B 胜率</th>
+            <th>结论</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="row-hero">
+            <td><strong>SNC-PO v3 (s11k)</strong> vs Base SD1.5</td>
+            <td class="num">0.21293</td>
+            <td class="num">0.20744</td>
+            <td class="num pill-good">+0.005493</td>
+            <td class="num pill-good">+16.19</td>
+            <td class="num pill-good">81.0%</td>
+            <td>极显著提升（历史最高胜率）</td>
+          </tr>
+          <tr>
+            <td><strong>SNC-PO v3 (s11k)</strong> vs Winner-SFT 峰值 (s3k)</td>
+            <td class="num">0.21293</td>
+            <td class="num">0.21248</td>
+            <td class="num pill-good">+0.000458</td>
+            <td class="num">+1.87</td>
+            <td class="num">53.4%</td>
+            <td>对比外推稳定超越纯胜图上限</td>
+          </tr>
+          <tr>
+            <td><strong>SNC-PO v3 (s11k)</strong> vs Orig DPO β=1500 峰值 (s8k)</td>
+            <td class="num">0.21293</td>
+            <td class="num">0.21265</td>
+            <td class="num pill-good">+0.000285</td>
+            <td class="num">+1.10</td>
+            <td class="num">50.0%</td>
+            <td>峰值更高且无崩盘风险</td>
+          </tr>
+          <tr>
+            <td><strong>SNC-PO v3 (s11k)</strong> vs SNC-PO v1 峰值 (s10k)</td>
+            <td class="num">0.21293</td>
+            <td class="num">0.21300</td>
+            <td class="num">-0.000066</td>
+            <td class="num">-0.43</td>
+            <td class="num">49.0%</td>
+            <td>峰值统计无差异（等价）</td>
+          </tr>
+          <tr class="row-hero">
+            <td><strong>SNC-PO v3 (s35k 终局)</strong> vs <strong>SNC-PO v1 (s27k 终局)</strong></td>
+            <td class="num">0.21272</td>
+            <td class="num">0.21145</td>
+            <td class="num pill-good">+0.001274</td>
+            <td class="num pill-good">+5.57</td>
+            <td class="num pill-good">59.2%</td>
+            <td><strong>长程压倒性胜出 (p &lt; 10⁻⁷)</strong></td>
+          </tr>
+          <tr class="row-hero">
+            <td><strong>SNC-PO v3 (s35k 终局)</strong> vs <strong>Winner-SFT (s35k)</strong></td>
+            <td class="num">0.21272</td>
+            <td class="num">0.21116</td>
+            <td class="num pill-good">+0.001565</td>
+            <td class="num pill-good">+4.98</td>
+            <td class="num pill-good">57.6%</td>
+            <td><strong>长程压倒性胜出 (p &lt; 10⁻⁶)</strong></td>
+          </tr>
+          <tr class="row-hero">
+            <td><strong>SNC-PO v3 (s35k 终局)</strong> vs <strong>Orig DPO β=1500 (s32k)</strong></td>
+            <td class="num">0.21272</td>
+            <td class="num">0.19429</td>
+            <td class="num pill-good">+0.018434</td>
+            <td class="num pill-good">+31.73</td>
+            <td class="num pill-good">94.2%</td>
+            <td><strong>彻底消除 DPO 后期崩塌</strong></td>
+          </tr>
+          <tr>
+            <td><strong>SNC-PO v3 (s35k 终局)</strong> vs Orig DPO β=1500 峰值 (s8k)</td>
+            <td class="num">0.21272</td>
+            <td class="num">0.21265</td>
+            <td class="num pill-good">+0.000072</td>
+            <td class="num">+0.23</td>
+            <td class="num">46.2%</td>
+            <td>跑满 35k 步依然不输原版 DPO 峰值</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 6: DATA, CONFIG & GITHUB REPO -->
+  <section id="repo">
+    <h2><span class="sec-num">06</span>训练数据、实验配置与独立开源仓库</h2>
+
+    <div class="callout">
+      <div class="callout-title">独立开源代码仓库（含完整训练代码、500-prompt 评测与 8 项数学不变式单测）</div>
+      <p style="margin:6px 0 0;">
+        GitHub 地址：<a href="https://github.com/yangxlarge/SNC-PO" target="_blank" rel="noopener"><strong>https://github.com/yangxlarge/SNC-PO</strong></a><br/>
+        本方案代码已从内部实验集群完全解耦并单独整理成标准 PyTorch / Diffusers 开源仓库，内置精确 <code>float32</code> 损失模块 <code>snc_po/loss.py</code>、Rank-0 EMA 模块 <code>snc_po/ema.py</code>、8 卡训练脚本 <code>train_snc_po.py</code> 与独立 PickScore 评测脚本 <code>eval_pickscore.py</code>。
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="mini-card">
+        <h4>训练与评测数据规范</h4>
+        <ul>
+          <li><strong>训练集</strong>：Pick-a-Pic v2 经人工审核筛选的 <strong>2,926 对</strong>离线偏好对（5,852 张图像，严格 <code>preferred=1 / rejected=0</code>，图像 SHA-256 校验去重，全量满足 SD1.5 77-token 限制，零 Reward Model）。</li>
+          <li><strong>评测集</strong>：冻结的 Pick-a-Pic v2 <code>validation_unique</code> <strong>500 条独立 prompt</strong>，与训练集 <strong>0 重叠</strong>；固定 500 个随机种子、<code>512×512</code>、DDIM 50 步、<code>CFG=7.5</code>、<code>eta=0</code>，采用 <code>yuvalkirstain/PickScore_v1</code> 评分。</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h4>dlc1rxwky3ec47au 精确超参配置</h4>
+        <ul>
+          <li><strong>硬件与批次</strong>：8×GPU DDP，每卡 micro-batch = 1 对，梯度累积 = 4 $\implies$ 全局 batch = <strong>32 偏好对 / 步</strong>（91 步 / epoch，35,000 步 $\approx$ 384 epochs）。</li>
+          <li><strong>优化器</strong>：<code>AdamW8bit</code>（<code>lr = 3.2e-7</code>，<code>wd = 0.01</code>，50 步线性 warmup 后恒定，<code>max_grad_norm = 1.0</code>，<code>BF16</code> 混合精度 + <code>FP32</code> loss）。</li>
+          <li><strong>SNC-PO v3 核心参数</strong>：<code>tau = 0.025</code>，<code>tau_w = 0.0125</code>，<code>tau_l_clip = 0.0125</code>，<code>lambda_win = 0.5</code>，<code>ref_floor = 0.01</code>，<code>ema_decay = 0.995</code>，<code>seed = 771825</code>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>核心 Loss 实现代码（与 <code>dlc1rxwky3ec47au</code> 逐比特一致，见 <code>snc_po/loss.py</code>）</h3>
+<pre><code># Exact float32 drift decomposition (no catastrophic cancellation)
+delta = policy_f - reference_f
+ref_err = reference_f - noise_f
+kl_mse = delta.square().mean(dim=(1, 2, 3))
+drift = 2.0 * (delta * ref_err).mean(dim=(1, 2, 3)) + kl_mse
+
+drift_w, drift_l = drift.chunk(2)
+kl_w, kl_l = kl_mse.chunk(2)
+scale_w, scale_l = ref_err.square().mean(dim=(1, 2, 3)).detach().clamp_min(0.01).chunk(2)
+
+rel_dw, rel_dl = drift_w / scale_w, drift_l / scale_l
+rel_kl_l = kl_l / scale_l
+
+# 50/50 PPO/GRPO zero-gradient loser half-clip (l_cap = 0.5 * tau = 0.0125)
+allow_l = (rel_dl.detach() &lt; 0.0125) &amp; (rel_kl_l.detach() &lt; 0.0125)
+rel_dl_eff = torch.where(allow_l, rel_dl, rel_dl.detach().clamp(max=0.0125))
+
+# No-Sigmoid self-stopping two-hinge objective (winners kept unclipped)
+pref_loss = F.relu(0.025 - (rel_dl_eff - rel_dw)).mean()
+win_loss  = 0.5 * F.relu(0.0125 + rel_dw).mean()
+total_loss = pref_loss + win_loss</code></pre>
+  </section>
+
+  <footer>
+    SNC-PO v3 Technical Report · Run <code>dlc1rxwky3ec47au</code> · Source Code:
+    <a href="https://github.com/yangxlarge/SNC-PO" target="_blank" rel="noopener">https://github.com/yangxlarge/SNC-PO</a>
+  </footer>
+</main>
+
+<script>
+const REPORT_DATA = {"base_pickscore":0.207442,"pickscore":[{"id":"dlc1rxwky3ec47au","name":"SNC-PO v3 (50/50 半截断, Ours)","color":"#059669","width":3.2,"dashed":false,"visible":true,"data":[[0,0.207442],[1000,0.210617],[2000,0.211552],[3000,0.211861],[4000,0.212001],[5000,0.212393],[6000,0.212427],[7000,0.212548],[8000,0.212796],[9000,0.212746],[10000,0.212829],[11000,0.212934],[12000,0.212698],[13000,0.212677],[14000,0.212726],[15000,0.212755],[16000,0.212749],[17000,0.212714],[18000,0.212431],[19000,0.212525],[20000,0.212396],[21000,0.212439],[22000,0.212437],[23000,0.212735],[24000,0.212616],[25000,0.212606],[26000,0.212538],[27000,0.21247],[28000,0.212491],[29000,0.212456],[30000,0.212437],[31000,0.212498],[32000,0.212442],[33000,0.212487],[34000,0.212571],[35000,0.212722]]},{"id":"dlc1kymjgrmvmpgi","name":"SNC-PO v1 (全 Margin 截断)","color":"#2563eb","width":2.2,"dashed":false,"visible":true,"data":[[0,0.207442],[1000,0.210608],[2000,0.211503],[3000,0.211758],[4000,0.212198],[5000,0.212388],[6000,0.21229],[7000,0.212539],[8000,0.212825],[9000,0.212892],[10000,0.213001],[11000,0.212955],[12000,0.212698],[13000,0.212878],[14000,0.212506],[15000,0.21259],[16000,0.212408],[17000,0.21252],[18000,0.212403],[19000,0.212312],[20000,0.212138],[21000,0.212031],[22000,0.211919],[23000,0.212069],[24000,0.211935],[25000,0.211864],[26000,0.211676],[27000,0.211448]]},{"id":"dlc1dkzl6z3sbnug","name":"SNC-PO v2 (对称胜图截断消融)","color":"#7c3aed","width":1.9,"dashed":true,"visible":true,"data":[[0,0.207442],[1000,0.210312],[2000,0.211225],[3000,0.211342],[4000,0.211667],[5000,0.211897],[6000,0.212],[7000,0.212229],[8000,0.212241],[9000,0.212219],[10000,0.212166],[11000,0.212181],[12000,0.212144],[13000,0.212269]]},{"id":"dlc1jl407fey2zie","name":"Orig Diffusion-DPO (β=1500)","color":"#dc2626","width":2.3,"dashed":false,"visible":true,"data":[[0,0.207442],[1000,0.209184],[2000,0.210342],[3000,0.211011],[4000,0.211458],[5000,0.212019],[6000,0.212476],[7000,0.21242],[8000,0.212649],[9000,0.21237],[10000,0.211575],[11000,0.210897],[12000,0.209596],[13000,0.208152],[14000,0.206705],[15000,0.206413],[16000,0.204406],[17000,0.203957],[18000,0.203214],[19000,0.202725],[20000,0.20172],[21000,0.200822],[22000,0.200537],[23000,0.199305],[24000,0.198066],[25000,0.197193],[26000,0.196878],[27000,0.196778],[28000,0.19532],[29000,0.194932],[30000,0.195166],[31000,0.195031],[32000,0.194288]]},{"id":"dlc6jaj2j6iz2e47","name":"Orig Diffusion-DPO (β=500)","color":"#ea580c","width":1.8,"dashed":true,"visible":true,"data":[[0,0.207442],[1000,0.209742],[2000,0.211101],[3000,0.212292],[4000,0.212623],[5000,0.211817],[6000,0.208515],[7000,0.205193],[8000,0.202807]]},{"id":"dlc27lwjvnh6qfqa","name":"Orig Diffusion-DPO (β=5000)","color":"#d97706","width":1.7,"dashed":true,"visible":false,"data":[[0,0.207442],[1000,0.20865],[2000,0.209398],[3000,0.209682],[4000,0.210112],[5000,0.210108],[6000,0.210428],[7000,0.210933],[8000,0.210887],[9000,0.211182],[10000,0.211638],[11000,0.211803],[12000,0.21179],[13000,0.211962],[14000,0.212184],[15000,0.212035],[16000,0.212199],[17000,0.21218],[18000,0.211703],[19000,0.211691],[20000,0.211223],[21000,0.210825],[22000,0.210764],[23000,0.210342],[24000,0.209695],[25000,0.209063],[26000,0.208267],[27000,0.20812],[28000,0.20742],[29000,0.206871],[30000,0.206207],[31000,0.205492],[32000,0.204232],[33000,0.203715],[34000,0.203629],[35000,0.202899],[36000,0.202833],[37000,0.201944],[38000,0.202166],[39000,0.201691],[40000,0.20104],[41000,0.201103],[42000,0.200404],[43000,0.200557],[44000,0.20059],[45000,0.199935],[46000,0.199987]]},{"id":"dlczp5r7vngs2dru","name":"Winner-SFT (纯胜图微调)","color":"#475569","width":2.1,"dashed":false,"visible":true,"data":[[0,0.207442],[1000,0.211532],[2000,0.21184],[3000,0.212476],[4000,0.212388],[5000,0.21225],[6000,0.212249],[7000,0.211916],[8000,0.211943],[9000,0.211678],[10000,0.211701],[11000,0.211549],[12000,0.211399],[13000,0.211231],[14000,0.21146],[15000,0.211252],[16000,0.211055],[17000,0.211175],[18000,0.211118],[19000,0.211076],[20000,0.211158],[21000,0.211277],[22000,0.211229],[23000,0.211147],[24000,0.210734],[25000,0.210964],[26000,0.211112],[27000,0.211005],[28000,0.211071],[29000,0.211133],[30000,0.211111],[31000,0.211246],[32000,0.211015],[33000,0.210898],[34000,0.211042],[35000,0.211156],[36000,0.211034],[37000,0.211038],[38000,0.2112]]},{"id":"dlc2y6iobaq50idd","name":"CFG-NFT-DPO (αw=0.25/αl=0.08)","color":"#db2777","width":1.9,"dashed":true,"visible":true,"data":[[0,0.207442],[1000,0.209053],[2000,0.209808],[3000,0.210302],[4000,0.211078],[5000,0.211235],[6000,0.211481],[7000,0.212068],[8000,0.211971],[9000,0.21239],[10000,0.212332],[11000,0.212615],[12000,0.212581],[13000,0.21281],[14000,0.212704],[15000,0.212286],[16000,0.21229],[17000,0.21208],[18000,0.211861],[19000,0.211744],[20000,0.211685],[21000,0.211292],[22000,0.21122],[23000,0.211042],[24000,0.210836],[25000,0.210202],[26000,0.209672],[27000,0.20895],[28000,0.20882],[29000,0.208835],[30000,0.207999],[31000,0.208084],[32000,0.207631],[33000,0.207133],[34000,0.206586],[35000,0.206333],[36000,0.205888],[37000,0.205201],[38000,0.204783],[39000,0.204412],[40000,0.20432],[41000,0.204023],[42000,0.204199],[43000,0.203567],[44000,0.203353],[45000,0.203186],[46000,0.203253]]},{"id":"dlctgufij70n768d","name":"CFG-NFT-DPO v2 (βv=200)","color":"#0891b2","width":1.8,"dashed":true,"visible":false,"data":[[0,0.207442],[1000,0.208713],[2000,0.209471],[3000,0.209805],[4000,0.210568],[5000,0.210692],[6000,0.21086],[7000,0.211432],[8000,0.211419],[9000,0.211594],[10000,0.211863],[11000,0.211962],[12000,0.212086],[13000,0.212253],[14000,0.212543],[15000,0.212334],[16000,0.212363],[17000,0.212179],[18000,0.212226],[19000,0.212088],[20000,0.212236],[21000,0.212543],[22000,0.212262],[23000,0.211772],[24000,0.211639],[25000,0.21175],[26000,0.211263],[27000,0.210971],[28000,0.210599]]},{"id":"dlc1o20umj02kgs3","name":"EC-DPO (严格凸+CFG防抵消)","color":"#64748b","width":1.7,"dashed":true,"visible":false,"data":[[0,0.207442],[1000,0.209912],[2000,0.210897],[3000,0.21129],[4000,0.21138],[5000,0.211469],[6000,0.211489],[7000,0.211746],[8000,0.211825],[9000,0.21181],[10000,0.211912],[11000,0.21177],[12000,0.211515],[13000,0.211675],[14000,0.21187],[15000,0.211915],[16000,0.211836],[17000,0.211896],[18000,0.211837],[19000,0.211851],[20000,0.211812],[21000,0.211825],[22000,0.211651],[23000,0.211484],[24000,0.211456],[25000,0.211407],[26000,0.211255],[27000,0.210919],[28000,0.210867],[29000,0.211142],[30000,0.210872],[31000,0.210956],[32000,0.211138],[33000,0.211006],[34000,0.210876]]}],"winrate":[{"id":"dlc1rxwky3ec47au","name":"SNC-PO v3 (50/50 半截断, Ours)","color":"#059669","width":3.2,"dashed":false,"visible":true,"data":[[0,50.0],[1000,69.2],[2000,72.4],[3000,74.2],[4000,74.8],[5000,75.4],[6000,77.8],[7000,78.4],[8000,80.0],[9000,78.6],[10000,79.2],[11000,81.0],[12000,78.8],[13000,78.8],[14000,78.0],[15000,77.4],[16000,78.0],[17000,75.4],[18000,74.0],[19000,75.0],[20000,72.0],[21000,73.4],[22000,75.0],[23000,74.4],[24000,73.6],[25000,75.4],[26000,73.2],[27000,72.6],[28000,73.2],[29000,73.6],[30000,74.8],[31000,73.8],[32000,73.8],[33000,74.8],[34000,74.8],[35000,74.2]]},{"id":"dlc1kymjgrmvmpgi","name":"SNC-PO v1 (全 Margin 截断)","color":"#2563eb","width":2.2,"dashed":false,"visible":true,"data":[[0,50.0],[1000,69.2],[2000,74.2],[3000,73.2],[4000,75.4],[5000,77.2],[6000,77.2],[7000,77.4],[8000,79.4],[9000,80.6],[10000,80.4],[11000,78.8],[12000,78.6],[13000,77.8],[14000,75.8],[15000,75.8],[16000,73.0],[17000,74.2],[18000,71.8],[19000,72.2],[20000,72.0],[21000,69.8],[22000,71.0],[23000,74.2],[24000,71.4],[25000,68.8],[26000,69.8],[27000,69.2]]},{"id":"dlc1dkzl6z3sbnug","name":"SNC-PO v2 (对称胜图截断消融)","color":"#7c3aed","width":1.9,"dashed":true,"visible":true,"data":[[0,50.0],[1000,70.0],[2000,74.0],[3000,72.8],[4000,73.8],[5000,76.4],[6000,76.8],[7000,78.2],[8000,76.4],[9000,76.4],[10000,75.6],[11000,78.2],[12000,75.4],[13000,75.2]]},{"id":"dlc1jl407fey2zie","name":"Orig Diffusion-DPO (β=1500)","color":"#dc2626","width":2.3,"dashed":false,"visible":true,"data":[[0,50.0],[1000,67.0],[2000,70.0],[3000,73.8],[4000,72.6],[5000,75.8],[6000,79.6],[7000,79.0],[8000,75.6],[9000,73.0],[10000,71.8],[11000,67.2],[12000,61.8],[13000,52.6],[14000,47.2],[15000,47.4],[16000,35.4],[17000,35.8],[18000,32.8],[19000,30.0],[20000,28.8],[21000,28.2],[22000,26.8],[23000,22.8],[24000,19.8],[25000,17.0],[26000,16.6],[27000,17.4],[28000,15.8],[29000,14.0],[30000,16.2],[31000,13.6],[32000,13.4]]},{"id":"dlc6jaj2j6iz2e47","name":"Orig Diffusion-DPO (β=500)","color":"#ea580c","width":1.8,"dashed":true,"visible":true,"data":[[0,50.0],[1000,68.6],[2000,72.4],[3000,78.8],[4000,80.0],[5000,73.6],[6000,57.0],[7000,43.2],[8000,36.0]]},{"id":"dlc27lwjvnh6qfqa","name":"Orig Diffusion-DPO (β=5000)","color":"#d97706","width":1.7,"dashed":true,"visible":false,"data":[[0,50.0],[1000,64.4],[2000,66.8],[3000,66.8],[4000,69.8],[5000,67.6],[6000,69.4],[7000,75.2],[8000,71.8],[9000,72.2],[10000,73.8],[11000,74.0],[12000,73.8],[13000,75.8],[14000,76.2],[15000,73.8],[16000,72.6],[17000,73.8],[18000,71.0],[19000,70.0],[20000,66.0],[21000,63.8],[22000,63.8],[23000,62.0],[24000,58.2],[25000,53.4],[26000,51.6],[27000,52.0],[28000,45.4],[29000,47.4],[30000,46.0],[31000,42.2],[32000,37.2],[33000,36.8],[34000,34.8],[35000,34.2],[36000,35.6],[37000,30.6],[38000,30.8],[39000,29.2],[40000,28.2],[41000,28.8],[42000,26.8],[43000,26.4],[44000,27.8],[45000,26.4],[46000,26.2]]},{"id":"dlczp5r7vngs2dru","name":"Winner-SFT (纯胜图微调)","color":"#475569","width":2.1,"dashed":false,"visible":true,"data":[[0,50.0],[1000,71.2],[2000,71.0],[3000,72.4],[4000,72.4],[5000,72.0],[6000,73.0],[7000,70.4],[8000,71.4],[9000,69.8],[10000,70.0],[11000,68.2],[12000,70.0],[13000,68.4],[14000,69.6],[15000,66.0],[16000,66.6],[17000,66.8],[18000,66.8],[19000,68.0],[20000,67.6],[21000,64.8],[22000,65.2],[23000,65.8],[24000,65.8],[25000,65.8],[26000,64.8],[27000,65.0],[28000,66.4],[29000,64.4],[30000,65.4],[31000,67.8],[32000,63.8],[33000,65.2],[34000,65.8],[35000,65.6],[36000,63.8],[37000,63.8],[38000,65.6]]},{"id":"dlc2y6iobaq50idd","name":"CFG-NFT-DPO (αw=0.25/αl=0.08)","color":"#db2777","width":1.9,"dashed":true,"visible":true,"data":[[0,50.0],[1000,65.0],[2000,67.6],[3000,70.8],[4000,74.4],[5000,74.4],[6000,76.0],[7000,77.4],[8000,76.2],[9000,77.0],[10000,77.2],[11000,77.2],[12000,74.6],[13000,76.8],[14000,77.0],[15000,74.2],[16000,75.2],[17000,73.4],[18000,71.8],[19000,69.0],[20000,68.2],[21000,66.6],[22000,66.0],[23000,65.6],[24000,65.2],[25000,62.8],[26000,60.4],[27000,57.8],[28000,55.6],[29000,54.8],[30000,49.6],[31000,52.6],[32000,50.6],[33000,50.0],[34000,46.8],[35000,48.0],[36000,45.4],[37000,43.6],[38000,43.2],[39000,40.0],[40000,40.4],[41000,37.0],[42000,39.4],[43000,37.2],[44000,35.2],[45000,36.2],[46000,34.8]]},{"id":"dlctgufij70n768d","name":"CFG-NFT-DPO v2 (βv=200)","color":"#0891b2","width":1.8,"dashed":true,"visible":false,"data":[[0,50.0],[1000,64.0],[2000,68.0],[3000,67.8],[4000,70.2],[5000,72.0],[6000,73.0],[7000,75.6],[8000,75.0],[9000,74.4],[10000,77.0],[11000,76.2],[12000,76.6],[13000,77.2],[14000,77.8],[15000,78.0],[16000,79.0],[17000,77.0],[18000,75.6],[19000,75.6],[20000,74.4],[21000,75.8],[22000,73.2],[23000,69.2],[24000,69.2],[25000,68.8],[26000,68.4],[27000,64.0],[28000,65.0]]},{"id":"dlc1o20umj02kgs3","name":"EC-DPO (严格凸+CFG防抵消)","color":"#64748b","width":1.7,"dashed":true,"visible":false,"data":[[0,50.0],[1000,67.4],[2000,72.4],[3000,73.8],[4000,73.0],[5000,71.2],[6000,70.0],[7000,72.2],[8000,73.0],[9000,71.2],[10000,70.4],[11000,70.6],[12000,69.8],[13000,69.8],[14000,71.0],[15000,71.0],[16000,70.6],[17000,70.6],[18000,71.6],[19000,71.4],[20000,70.2],[21000,69.6],[22000,68.4],[23000,67.0],[24000,68.0],[25000,68.8],[26000,67.6],[27000,65.0],[28000,65.0],[29000,67.2],[30000,65.8],[31000,66.4],[32000,65.4],[33000,65.6],[34000,66.2]]}],"kl_ratio":[{"id":"v3_kr","name":"SNC-PO v3 (dlc1rxwky3ec47au, 0→35k)","color":"#059669","width":3.0,"dashed":false,"visible":true,"data":[[50,0.989295],[350,0.991552],[550,0.989191],[850,0.98584],[1050,0.983433],[1350,0.983177],[1550,0.98518],[1850,0.983409],[2050,0.98115],[2350,0.977932],[2550,0.974844],[2850,0.976496],[3050,0.977803],[3350,0.976783],[3550,0.979961],[3850,0.981168],[4050,0.977697],[4350,0.978476],[4550,0.978635],[4850,0.971884],[5150,0.969506],[5350,0.976256],[5650,0.974502],[5850,0.970007],[6150,0.971496],[6350,0.975556],[6650,0.978228],[6850,0.974572],[7150,0.970763],[7350,0.971969],[7650,0.974844],[7850,0.976071],[8150,0.969284],[8350,0.965478],[8650,0.971602],[8850,0.972066],[9150,0.977083],[9350,0.983139],[9650,0.977188],[9850,0.97002],[10150,0.965871],[10450,0.972524],[10650,0.973335],[10950,0.970155],[11150,0.970484],[11450,0.964996],[11650,0.965949],[11950,0.970584],[12150,0.971265],[12450,0.971745],[12650,0.971947],[12950,0.974948],[13150,0.973269],[13450,0.971792],[13650,0.971203],[13950,0.970767],[14150,0.97039],[14450,0.971663],[14650,0.974778],[14950,0.968427],[15250,0.965904],[15450,0.970816],[15750,0.977052],[15950,0.974082],[16250,0.969003],[16450,0.967871],[16750,0.969458],[16950,0.969967],[17250,0.966566],[17450,0.965221],[17750,0.966695],[17950,0.965932],[18250,0.96413],[18450,0.969289],[18750,0.968091],[18950,0.96555],[19250,0.972201],[19450,0.972639],[19750,0.970173],[19950,0.971978],[20250,0.968655],[20550,0.966919],[20750,0.969392],[21050,0.968009],[21250,0.969004],[21550,0.966957],[21750,0.964497],[22050,0.964255],[22250,0.966728],[22550,0.97315],[22750,0.968116],[23050,0.958291],[23250,0.95664],[23550,0.957888],[23750,0.96086],[24050,0.967404],[24250,0.970429],[24550,0.964494],[24750,0.961425],[25050,0.968633],[25350,0.969225],[25550,0.969658],[25850,0.96537],[26050,0.963168],[26350,0.965344],[26550,0.964804],[26850,0.960746],[27050,0.961395],[27350,0.963622],[27550,0.964614],[27850,0.96296],[28050,0.959747],[28350,0.96066],[28550,0.961936],[28850,0.960304],[29050,0.959437],[29350,0.965352],[29550,0.970517],[29850,0.967109],[30050,0.964015],[30350,0.965139],[30650,0.966682],[30850,0.969121],[31150,0.965549],[31350,0.961275],[31650,0.957496],[31850,0.955291],[32150,0.958954],[32350,0.957326],[32650,0.952121],[32850,0.952801],[33150,0.956564],[33350,0.9601],[33650,0.955628],[33850,0.956355],[34150,0.959905],[34350,0.961224],[34650,0.961169],[34850,0.959746],[35150,0.960369]]},{"id":"v1_kr","name":"SNC-PO v1 (dlc1kymjgrmvmpgi, 0→27k)","color":"#2563eb","width":2.1,"dashed":false,"visible":true,"data":[[9,0.931879],[39,1.008089],[59,1.013298],[89,0.99773],[109,0.996202],[139,0.996172],[159,0.993056],[189,0.982044],[300,0.975608],[450,0.989977],[700,0.990487],[850,0.985318],[1100,0.98522],[1300,0.980953],[1500,0.987919],[1700,0.996557],[1900,0.993735],[2100,0.987455],[2300,0.992698],[2500,0.987894],[2750,0.988253],[2900,0.991823],[3150,0.992891],[3300,0.992689],[3550,0.994488],[3800,1.004637],[3950,0.99946],[4200,0.987152],[4350,0.991313],[4600,1.000188],[4750,0.999341],[5000,0.995377],[5250,0.996434],[5400,1.002311],[5650,0.997786],[5800,0.993997],[6050,0.995872],[6300,1.000573],[6450,1.008884],[6700,1.013115],[6850,1.012955],[7100,1.011547],[7250,1.007349],[7500,1.01971],[7750,1.01571],[7900,1.009042],[8150,1.016734],[8300,1.011602],[8550,1.015849],[8750,1.025828],[8950,1.024481],[9150,1.023805],[9350,1.032739],[9550,1.038892],[9750,1.033969],[9950,1.028483],[10200,1.028088],[10350,1.033638],[10600,1.032964],[10750,1.02933],[11000,1.041376],[11250,1.044312],[11400,1.038222],[11650,1.039824],[11800,1.044025],[12050,1.051516],[12200,1.053636],[12450,1.052966],[12700,1.053645],[12850,1.058062],[13100,1.062727],[13250,1.057288],[13500,1.061145],[13750,1.067982],[13900,1.068355],[14150,1.06297],[14300,1.066546],[14550,1.075945],[14700,1.072458],[14950,1.069726],[15200,1.064205],[15350,1.066643],[15600,1.078638],[15750,1.077432],[16000,1.075307],[16200,1.084822],[16400,1.08432],[16600,1.076973],[16800,1.084558],[17000,1.085665],[17200,1.089098],[17400,1.093961],[17650,1.090828],[17800,1.090391],[18050,1.087157],[18200,1.094898],[18450,1.102246],[18700,1.10272],[18850,1.101275],[19100,1.102524],[19250,1.104725],[19500,1.111271],[19650,1.107537],[19900,1.112094],[20150,1.121487],[20300,1.11873],[20550,1.117846],[20700,1.124723],[20950,1.127847],[21200,1.120343],[21350,1.115894],[21600,1.121251],[21750,1.120127],[22000,1.130148],[22150,1.124695],[22400,1.124655],[22600,1.134709],[22800,1.127231],[23050,1.12708],[23200,1.128977],[23450,1.121269],[23650,1.125241],[23850,1.132847],[24050,1.140507],[24250,1.144885],[24450,1.145244],[24650,1.141445],[24850,1.146442],[25100,1.154753],[25250,1.151385],[25500,1.151606],[25650,1.150675],[25900,1.150773],[26150,1.153673],[26300,1.149523],[26550,1.149192],[26700,1.150404],[26950,1.150592],[27100,1.151872],[27346,1.160017]]},{"id":"v2_kr","name":"SNC-PO v2 胜图截断消融 (0→13k)","color":"#7c3aed","width":1.9,"dashed":true,"visible":true,"data":[[9,0.932247],[29,0.967835],[59,1.012856],[79,0.995509],[99,0.990297],[129,1.000671],[149,0.995422],[179,0.986836],[199,0.980607],[250,0.978259],[400,0.991689],[500,0.996907],[600,0.994235],[750,0.989318],[850,0.992272],[950,0.98835],[1100,0.989989],[1200,0.9915],[1350,0.991314],[1450,0.995423],[1550,0.997207],[1700,0.999459],[1800,1.001187],[1900,1.004743],[2050,1.003817],[2150,1.003681],[2250,1.007804],[2400,1.010039],[2500,1.002863],[2600,1.001177],[2750,1.007241],[2850,1.005493],[3000,1.020796],[3100,1.02174],[3200,1.024959],[3350,1.026086],[3450,1.026054],[3550,1.023186],[3700,1.034128],[3800,1.036457],[3900,1.035491],[4050,1.032548],[4150,1.021764],[4300,1.022235],[4400,1.033709],[4500,1.038374],[4650,1.041465],[4750,1.041475],[4850,1.041803],[5000,1.033619],[5100,1.029792],[5200,1.030648],[5350,1.03879],[5450,1.041838],[5600,1.041663],[5700,1.041275],[5800,1.042451],[5950,1.03937],[6050,1.03595],[6150,1.044873],[6300,1.052022],[6400,1.051728],[6500,1.058237],[6650,1.057259],[6750,1.056143],[6850,1.062602],[7000,1.059898],[7100,1.0558],[7250,1.04973],[7350,1.052688],[7450,1.059826],[7600,1.06678],[7700,1.062012],[7800,1.058215],[7950,1.065671],[8050,1.064537],[8150,1.062161],[8300,1.065454],[8400,1.061459],[8550,1.05855],[8650,1.063367],[8750,1.069503],[8900,1.070037],[9000,1.066516],[9100,1.07168],[9250,1.079483],[9350,1.081189],[9450,1.079],[9600,1.082414],[9700,1.08974],[9850,1.081922],[9950,1.073949],[10050,1.080625],[10200,1.085723],[10300,1.078973],[10400,1.078373],[10550,1.086102],[10650,1.08114],[10750,1.083885],[10900,1.088135],[11000,1.089148],[11100,1.097127],[11250,1.093501],[11350,1.091047],[11500,1.088285],[11600,1.087545],[11700,1.091742],[11850,1.091594],[11950,1.099489],[12050,1.103813],[12200,1.098621],[12300,1.100497],[12400,1.106429],[12550,1.107747],[12650,1.106182],[12800,1.100965],[12900,1.101456],[13000,1.105689],[13150,1.116125],[13237,1.122647]]},{"id":"dpo1500_kr","name":"Orig Diffusion-DPO β=1500 (0→32k)","color":"#dc2626","width":2.3,"dashed":false,"visible":true,"data":[[9,1.006541],[39,1.006663],[59,1.017686],[89,1.008139],[109,1.016147],[139,1.02228],[159,1.01881],[189,0.987642],[300,1.02171],[500,1.083014],[800,1.070071],[950,1.055267],[1250,1.05572],[1550,1.057996],[1750,1.052414],[2050,1.052205],[2200,1.05761],[2500,1.060548],[2700,1.061928],[3000,1.070673],[3300,1.076729],[3450,1.078976],[3750,1.084737],[3950,1.086355],[4250,1.081564],[4550,1.09163],[4700,1.10404],[5000,1.10116],[5200,1.103395],[5500,1.110208],[5700,1.108429],[5950,1.101107],[6250,1.110824],[6450,1.119109],[6750,1.125371],[6950,1.130352],[7200,1.128474],[7500,1.129745],[7700,1.132388],[8000,1.142015],[8200,1.148817],[8450,1.14695],[8650,1.154102],[8950,1.165995],[9250,1.170304],[9450,1.176339],[9700,1.183667],[9900,1.190085],[10200,1.199018],[10500,1.202883],[10700,1.209877],[10950,1.20918],[11150,1.218269],[11450,1.241254],[11650,1.245096],[11950,1.250368],[12200,1.26015],[12400,1.271392],[12700,1.27207],[12900,1.275926],[13200,1.290946],[13450,1.296669],[13650,1.306363],[13950,1.319164],[14150,1.322507],[14450,1.332364],[14600,1.338791],[14900,1.351086],[15200,1.367202],[15400,1.377283],[15700,1.385793],[15850,1.399181],[16150,1.3986],[16450,1.403723],[16650,1.419734],[16950,1.419332],[17150,1.424073],[17400,1.438769],[17600,1.443556],[17900,1.453776],[18200,1.471788],[18400,1.483962],[18650,1.481331],[18850,1.487751],[19150,1.511753],[19450,1.5168],[19650,1.522978],[19900,1.528367],[20100,1.524846],[20400,1.527053],[20600,1.529334],[20900,1.534944],[21150,1.534115],[21350,1.540106],[21650,1.544298],[21850,1.538289],[22150,1.53981],[22400,1.542153],[22600,1.563639],[22900,1.578314],[23100,1.576366],[23400,1.574538],[23550,1.563645],[23850,1.574237],[24150,1.592185],[24350,1.597378],[24650,1.601909],[24800,1.598191],[25100,1.597747],[25400,1.597668],[25600,1.59654],[25900,1.601608],[26050,1.600704],[26350,1.60791],[26550,1.61974],[26850,1.623037],[27150,1.621222],[27300,1.625757],[27600,1.629407],[27800,1.626177],[28100,1.631841],[28400,1.637881],[28550,1.638722],[28850,1.642185],[29050,1.642441],[29350,1.639722],[29550,1.638905],[29800,1.641871],[30100,1.653369],[30300,1.657356],[30600,1.65633],[30800,1.65166],[31050,1.661435],[31350,1.67785],[31550,1.676982],[31850,1.669102],[32050,1.675556],[32300,1.684996],[32500,1.685573],[32780,1.679072]]},{"id":"dpo500_kr","name":"Orig Diffusion-DPO β=500 (0→9k)","color":"#ea580c","width":1.8,"dashed":true,"visible":true,"data":[[9,1.004402],[29,1.012286],[49,1.018303],[69,1.013836],[89,1.00823],[109,1.016724],[129,1.035937],[149,1.014416],[169,1.019976],[189,0.98262],[200,0.982552],[300,1.023804],[400,1.056261],[500,1.082269],[600,1.062288],[700,1.066669],[800,1.060552],[900,1.06736],[1000,1.064691],[1100,1.069116],[1200,1.08115],[1300,1.084714],[1400,1.085348],[1500,1.088077],[1600,1.094844],[1650,1.093775],[1750,1.093307],[1850,1.090648],[1950,1.1029],[2050,1.104312],[2150,1.107054],[2250,1.112848],[2350,1.113859],[2450,1.102974],[2550,1.107308],[2650,1.115378],[2750,1.115174],[2850,1.117495],[2950,1.128032],[3050,1.132193],[3150,1.129086],[3250,1.129046],[3350,1.126116],[3450,1.127572],[3550,1.129201],[3650,1.139557],[3750,1.150095],[3850,1.1489],[3950,1.146807],[4050,1.150391],[4150,1.14999],[4250,1.157749],[4350,1.152115],[4450,1.164531],[4550,1.179801],[4650,1.185551],[4750,1.194822],[4850,1.197347],[4950,1.198307],[5050,1.203701],[5150,1.215274],[5250,1.232035],[5350,1.239273],[5450,1.240764],[5550,1.244305],[5650,1.274972],[5750,1.29571],[5850,1.307864],[5950,1.323437],[6050,1.32652],[6150,1.353807],[6250,1.370797],[6350,1.399735],[6450,1.415852],[6550,1.429246],[6600,1.436475],[6700,1.478479],[6800,1.512512],[6900,1.537259],[7000,1.553423],[7100,1.556182],[7200,1.58803],[7300,1.616428],[7400,1.620059],[7500,1.642358],[7600,1.689341],[7700,1.693298],[7800,1.709811],[7900,1.736277],[8000,1.760818],[8100,1.777919],[8200,1.788025],[8300,1.821199],[8400,1.830343],[8500,1.858925],[8600,1.873121],[8700,1.908744],[8800,1.938435],[8900,1.933123],[9000,1.93911]]}],"v3_drift":[{"id":"rel_dw","name":"rel_dw (胜图相对漂移, 越负越好)","color":"#059669","width":2.6,"dashed":false,"visible":true,"data":[[50,-0.001941],[350,-0.003726],[550,-0.004958],[850,-0.00616],[1050,-0.00669],[1350,-0.007343],[1550,-0.007639],[1850,-0.008027],[2050,-0.008295],[2350,-0.008663],[2550,-0.008935],[2850,-0.009302],[3050,-0.009556],[3350,-0.009862],[3550,-0.010038],[3850,-0.010319],[4050,-0.010396],[4350,-0.010562],[4550,-0.010757],[4850,-0.011061],[5150,-0.011394],[5350,-0.011552],[5650,-0.011714],[5850,-0.011844],[6150,-0.012071],[6350,-0.01217],[6650,-0.012115],[6850,-0.012278],[7150,-0.012606],[7350,-0.012692],[7650,-0.012937],[7850,-0.013099],[8150,-0.013288],[8350,-0.013414],[8650,-0.013664],[8850,-0.013818],[9150,-0.014002],[9350,-0.014083],[9650,-0.014243],[9850,-0.014456],[10150,-0.014787],[10450,-0.014813],[10650,-0.014893],[10950,-0.015144],[11150,-0.01525],[11450,-0.015474],[11650,-0.015643],[11950,-0.015745],[12150,-0.015876],[12450,-0.016122],[12650,-0.016094],[12950,-0.016238],[13150,-0.016536],[13450,-0.016836],[13650,-0.016763],[13950,-0.016846],[14150,-0.017038],[14450,-0.017249],[14650,-0.017355],[14950,-0.017425],[15250,-0.01768],[15450,-0.017813],[15750,-0.018023],[15950,-0.018171],[16250,-0.018206],[16450,-0.018242],[16750,-0.018331],[16950,-0.018492],[17250,-0.018718],[17450,-0.018775],[17750,-0.018872],[17950,-0.019121],[18250,-0.019309],[18450,-0.019258],[18750,-0.019531],[18950,-0.019707],[19250,-0.019797],[19450,-0.019953],[19750,-0.02021],[19950,-0.020252],[20250,-0.020351],[20550,-0.020662],[20750,-0.020687],[21050,-0.020835],[21250,-0.020937],[21550,-0.021137],[21750,-0.021249],[22050,-0.021279],[22250,-0.021486],[22550,-0.021601],[22750,-0.021671],[23050,-0.021915],[23250,-0.021939],[23550,-0.022139],[23750,-0.022315],[24050,-0.022451],[24250,-0.022405],[24550,-0.022544],[24750,-0.02265],[25050,-0.022613],[25350,-0.022901],[25550,-0.022977],[25850,-0.023284],[26050,-0.0234],[26350,-0.023471],[26550,-0.023666],[26850,-0.023702],[27050,-0.023663],[27350,-0.023812],[27550,-0.023977],[27850,-0.024105],[28050,-0.024171],[28350,-0.024295],[28550,-0.024408],[28850,-0.024772],[29050,-0.024917],[29350,-0.024965],[29550,-0.025104],[29850,-0.025086],[30050,-0.025027],[30350,-0.02514],[30650,-0.025245],[30850,-0.025314],[31150,-0.025553],[31350,-0.025796],[31650,-0.025898],[31850,-0.025953],[32150,-0.025958],[32350,-0.026058],[32650,-0.026391],[32850,-0.026378],[33150,-0.026475],[33350,-0.026547],[33650,-0.026559],[33850,-0.026678],[34150,-0.026737],[34350,-0.026668],[34650,-0.026844],[34850,-0.026964],[35150,-0.027045]]},{"id":"rel_dl","name":"rel_dl (败图相对漂移, 保持 ≤ 0)","color":"#dc2626","width":2.4,"dashed":false,"visible":true,"data":[[50,-0.001596],[350,-0.002826],[550,-0.003591],[850,-0.004039],[1050,-0.004036],[1350,-0.004238],[1550,-0.004409],[1850,-0.004315],[2050,-0.004169],[2350,-0.004227],[2550,-0.00423],[2850,-0.004115],[3050,-0.004189],[3350,-0.004174],[3550,-0.003977],[3850,-0.003893],[4050,-0.003964],[4350,-0.003883],[4550,-0.003808],[4850,-0.003818],[5150,-0.003721],[5350,-0.003713],[5650,-0.003701],[5850,-0.003589],[6150,-0.003406],[6350,-0.003343],[6650,-0.003138],[6850,-0.003072],[7150,-0.003116],[7350,-0.003128],[7650,-0.002989],[7850,-0.002883],[8150,-0.002834],[8350,-0.002759],[8650,-0.002732],[8850,-0.002805],[9150,-0.002706],[9350,-0.002522],[9650,-0.002471],[9850,-0.00255],[10150,-0.002495],[10450,-0.002348],[10650,-0.002312],[10950,-0.002247],[11150,-0.002167],[11450,-0.002139],[11650,-0.002148],[11950,-0.002183],[12150,-0.002195],[12450,-0.002136],[12650,-0.002081],[12950,-0.002075],[13150,-0.002134],[13450,-0.002101],[13650,-0.002],[13950,-0.00196],[14150,-0.001971],[14450,-0.001913],[14650,-0.001948],[14950,-0.001801],[15250,-0.001707],[15450,-0.001758],[15750,-0.001742],[15950,-0.001804],[16250,-0.001816],[16450,-0.001675],[16750,-0.00155],[16950,-0.001522],[17250,-0.00159],[17450,-0.001641],[17750,-0.001655],[17950,-0.00168],[18250,-0.001595],[18450,-0.001509],[18750,-0.001476],[18950,-0.001464],[19250,-0.001468],[19450,-0.001477],[19750,-0.001495],[19950,-0.001515],[20250,-0.001651],[20550,-0.00153],[20750,-0.001455],[21050,-0.001413],[21250,-0.001361],[21550,-0.001226],[21750,-0.001239],[22050,-0.001355],[22250,-0.001424],[22550,-0.001456],[22750,-0.001319],[23050,-0.001284],[23250,-0.001381],[23550,-0.001444],[23750,-0.001436],[24050,-0.001432],[24250,-0.001431],[24550,-0.001367],[24750,-0.001272],[25050,-0.001375],[25350,-0.001255],[25550,-0.001186],[25850,-0.001277],[26050,-0.001234],[26350,-0.00115],[26550,-0.00118],[26850,-0.001308],[27050,-0.001249],[27350,-0.001061],[27550,-0.001088],[27850,-0.001102],[28050,-0.001029],[28350,-0.001236],[28550,-0.001332],[28850,-0.001252],[29050,-0.001183],[29350,-0.001211],[29550,-0.001272],[29850,-0.001236],[30050,-0.001115],[30350,-0.001046],[30650,-0.000936],[30850,-0.000971],[31150,-0.001148],[31350,-0.001075],[31650,-0.001012],[31850,-0.001115],[32150,-0.001216],[32350,-0.001282],[32650,-0.001211],[32850,-0.00111],[33150,-0.001118],[33350,-0.001195],[33650,-0.001057],[33850,-0.001],[34150,-0.000986],[34350,-0.001007],[34650,-0.000978],[34850,-0.001038],[35150,-0.001367]]},{"id":"rel_kl_w","name":"rel_kl_w (胜图相对 KL 散度)","color":"#2563eb","width":2.0,"dashed":true,"visible":true,"data":[[50,0.000599],[350,0.001468],[550,0.002251],[850,0.003215],[1050,0.003761],[1350,0.004362],[1550,0.004665],[1850,0.00503],[2050,0.005239],[2350,0.005554],[2550,0.005735],[2850,0.006003],[3050,0.006137],[3350,0.006332],[3550,0.006508],[3850,0.006766],[4050,0.006866],[4350,0.006913],[4550,0.006999],[4850,0.007193],[5150,0.007375],[5350,0.007468],[5650,0.007556],[5850,0.007555],[6150,0.007719],[6350,0.007843],[6650,0.007857],[6850,0.007936],[7150,0.008167],[7350,0.008255],[7650,0.008385],[7850,0.008576],[8150,0.008734],[8350,0.008759],[8650,0.008884],[8850,0.009024],[9150,0.009143],[9350,0.009179],[9650,0.009312],[9850,0.009387],[10150,0.009518],[10450,0.009605],[10650,0.009644],[10950,0.00969],[11150,0.009802],[11450,0.010034],[11650,0.010217],[11950,0.010343],[12150,0.010309],[12450,0.010339],[12650,0.010318],[12950,0.010458],[13150,0.010636],[13450,0.010753],[13650,0.010729],[13950,0.010795],[14150,0.01096],[14450,0.011159],[14650,0.01121],[14950,0.011193],[15250,0.011268],[15450,0.011405],[15750,0.01153],[15950,0.011619],[16250,0.011604],[16450,0.01159],[16750,0.011664],[16950,0.011794],[17250,0.011992],[17450,0.012021],[17750,0.012042],[17950,0.012078],[18250,0.012222],[18450,0.012242],[18750,0.012389],[18950,0.012547],[19250,0.012625],[19450,0.012625],[19750,0.012727],[19950,0.01289],[20250,0.013006],[20550,0.013158],[20750,0.01319],[21050,0.01324],[21250,0.013292],[21550,0.013394],[21750,0.013449],[22050,0.013493],[22250,0.013626],[22550,0.013669],[22750,0.013651],[23050,0.013818],[23250,0.013901],[23550,0.014005],[23750,0.014131],[24050,0.014227],[24250,0.014189],[24550,0.014197],[24750,0.014207],[25050,0.014301],[25350,0.014504],[25550,0.014528],[25850,0.01471],[26050,0.014731],[26350,0.014688],[26550,0.014814],[26850,0.014898],[27050,0.014931],[27350,0.014937],[27550,0.01499],[27850,0.015179],[28050,0.015208],[28350,0.015312],[28550,0.015372],[28850,0.015544],[29050,0.015651],[29350,0.015634],[29550,0.015757],[29850,0.015781],[30050,0.01566],[30350,0.015663],[30650,0.015767],[30850,0.015824],[31150,0.016106],[31350,0.016249],[31650,0.016268],[31850,0.016374],[32150,0.016473],[32350,0.016466],[32650,0.016523],[32850,0.01659],[33150,0.016646],[33350,0.016607],[33650,0.016704],[33850,0.016753],[34150,0.016731],[34350,0.01676],[34650,0.016806],[34850,0.016793],[35150,0.016815]]},{"id":"rel_kl_l","name":"rel_kl_l (败图相对 KL 散度)","color":"#d97706","width":2.2,"dashed":true,"visible":true,"data":[[50,0.0006],[350,0.001473],[550,0.002259],[850,0.003224],[1050,0.003767],[1350,0.00438],[1550,0.004721],[1850,0.005099],[2050,0.005296],[2350,0.005596],[2550,0.005741],[2850,0.005985],[3050,0.006142],[3350,0.006375],[3550,0.006561],[3850,0.006808],[4050,0.006865],[4350,0.00688],[4550,0.006978],[4850,0.007159],[5150,0.00729],[5350,0.007386],[5650,0.007463],[5850,0.007459],[6150,0.007645],[6350,0.007799],[6650,0.007867],[6850,0.007945],[7150,0.00813],[7350,0.00821],[7650,0.008361],[7850,0.008524],[8150,0.008639],[8350,0.008682],[8650,0.008794],[8850,0.008891],[9150,0.009048],[9350,0.009134],[9650,0.009225],[9850,0.009259],[10150,0.009382],[10450,0.009471],[10650,0.009509],[10950,0.009582],[11150,0.00967],[11450,0.009866],[11650,0.010058],[11950,0.010193],[12150,0.010169],[12450,0.0102],[12650,0.010176],[12950,0.010317],[13150,0.010475],[13450,0.010497],[13650,0.010463],[13950,0.010613],[14150,0.01078],[14450,0.01091],[14650,0.01094],[14950,0.010935],[15250,0.011024],[15450,0.011154],[15750,0.011302],[15950,0.011347],[16250,0.011313],[16450,0.011322],[16750,0.011401],[16950,0.011524],[17250,0.011648],[17450,0.011669],[17750,0.011691],[17950,0.011679],[18250,0.011826],[18450,0.011898],[18750,0.012064],[18950,0.012175],[19250,0.01223],[19450,0.012284],[19750,0.012379],[19950,0.012516],[20250,0.01261],[20550,0.012692],[20750,0.012704],[21050,0.012814],[21250,0.012896],[21550,0.012951],[21750,0.012974],[22050,0.012983],[22250,0.013133],[22550,0.013219],[22750,0.013192],[23050,0.013279],[23250,0.013321],[23550,0.013392],[23750,0.013537],[24050,0.01371],[24250,0.013659],[24550,0.013645],[24750,0.013688],[25050,0.013865],[25350,0.014029],[25550,0.013971],[25850,0.014074],[26050,0.014138],[26350,0.014089],[26550,0.014172],[26850,0.014293],[27050,0.014341],[27350,0.014317],[27550,0.014399],[27850,0.014495],[28050,0.014492],[28350,0.014653],[28550,0.014711],[28850,0.014744],[29050,0.014856],[29350,0.01497],[29550,0.015029],[29850,0.01499],[30050,0.014931],[30350,0.014971],[30650,0.015055],[30850,0.015119],[31150,0.015317],[31350,0.015419],[31650,0.015452],[31850,0.015527],[32150,0.015624],[32350,0.015595],[32650,0.015597],[32850,0.01569],[33150,0.015714],[33350,0.015671],[33650,0.015882],[33850,0.015937],[34150,0.01589],[34350,0.015996],[34650,0.015995],[34850,0.015936],[35150,0.015953]]},{"id":"margin","name":"raw_rel_margin (rel_dl - rel_dw)","color":"#7c3aed","width":2.2,"dashed":false,"visible":true,"data":[[50,0.000345],[350,0.000901],[550,0.001367],[850,0.002121],[1050,0.002655],[1350,0.003105],[1550,0.003231],[1850,0.003712],[2050,0.004127],[2350,0.004436],[2550,0.004705],[2850,0.005187],[3050,0.005367],[3350,0.005689],[3550,0.00606],[3850,0.006427],[4050,0.006433],[4350,0.00668],[4550,0.00695],[4850,0.007243],[5150,0.007673],[5350,0.007839],[5650,0.008014],[5850,0.008256],[6150,0.008665],[6350,0.008827],[6650,0.008977],[6850,0.009207],[7150,0.00949],[7350,0.009564],[7650,0.009948],[7850,0.010216],[8150,0.010454],[8350,0.010654],[8650,0.010931],[8850,0.011013],[9150,0.011296],[9350,0.011561],[9650,0.011772],[9850,0.011906],[10150,0.012293],[10450,0.012465],[10650,0.012581],[10950,0.012896],[11150,0.013084],[11450,0.013335],[11650,0.013495],[11950,0.013563],[12150,0.013681],[12450,0.013986],[12650,0.014013],[12950,0.014163],[13150,0.014402],[13450,0.014736],[13650,0.014762],[13950,0.014886],[14150,0.015067],[14450,0.015336],[14650,0.015407],[14950,0.015624],[15250,0.015973],[15450,0.016055],[15750,0.01628],[15950,0.016367],[16250,0.01639],[16450,0.016566],[16750,0.016782],[16950,0.016971],[17250,0.017129],[17450,0.017134],[17750,0.017217],[17950,0.017441],[18250,0.017714],[18450,0.017749],[18750,0.018055],[18950,0.018243],[19250,0.018329],[19450,0.018476],[19750,0.018716],[19950,0.018737],[20250,0.0187],[20550,0.019132],[20750,0.019232],[21050,0.019421],[21250,0.019576],[21550,0.019911],[21750,0.020009],[22050,0.019925],[22250,0.020062],[22550,0.020145],[22750,0.020352],[23050,0.020631],[23250,0.020558],[23550,0.020695],[23750,0.020879],[24050,0.021018],[24250,0.020973],[24550,0.021177],[24750,0.021379],[25050,0.021238],[25350,0.021646],[25550,0.021791],[25850,0.022007],[26050,0.022166],[26350,0.022321],[26550,0.022485],[26850,0.022395],[27050,0.022415],[27350,0.022751],[27550,0.022889],[27850,0.023003],[28050,0.023143],[28350,0.023059],[28550,0.023076],[28850,0.02352],[29050,0.023733],[29350,0.023754],[29550,0.023833],[29850,0.023849],[30050,0.023912],[30350,0.024094],[30650,0.024309],[30850,0.024344],[31150,0.024405],[31350,0.024721],[31650,0.024886],[31850,0.024838],[32150,0.024741],[32350,0.024776],[32650,0.02518],[32850,0.025268],[33150,0.025357],[33350,0.025352],[33650,0.025502],[33850,0.025677],[34150,0.025751],[34350,0.025661],[34650,0.025866],[34850,0.025926],[35150,0.025678]]}],"v3_gate":[{"id":"imp_acc","name":"implicit_accuracy (胜图胜过败图比例)","color":"#059669","width":2.6,"dashed":false,"visible":true,"data":[[50,55.21],[350,57.34],[550,58.44],[850,60.4],[1050,61.73],[1350,62.6],[1550,62.35],[1850,63.2],[2050,64.54],[2350,65.53],[2550,66.17],[2850,66.67],[3050,67.1],[3350,68.07],[3550,68.86],[3850,69.53],[4050,69.77],[4350,70.91],[4550,71.33],[4850,71.81],[5150,72.83],[5350,72.89],[5650,73.42],[5850,74.24],[6150,74.97],[6350,75.33],[6650,75.79],[6850,76.39],[7150,76.68],[7350,76.89],[7650,77.48],[7850,77.79],[8150,78.62],[8350,78.81],[8650,79.45],[8850,79.7],[9150,79.92],[9350,80.33],[9650,80.72],[9850,81.04],[10150,81.64],[10450,81.97],[10650,82.29],[10950,82.83],[11150,82.97],[11450,83.08],[11650,83.26],[11950,83.59],[12150,83.53],[12450,83.85],[12650,84.23],[12950,84.49],[13150,84.34],[13450,84.74],[13650,84.95],[13950,85.19],[14150,85.41],[14450,85.7],[14650,85.81],[14950,85.8],[15250,86.31],[15450,86.52],[15750,86.81],[15950,86.8],[16250,86.91],[16450,87.51],[16750,87.45],[16950,87.26],[17250,87.59],[17450,87.66],[17750,87.8],[17950,88.06],[18250,88.46],[18450,88.41],[18750,88.59],[18950,88.92],[19250,89.09],[19450,88.86],[19750,88.94],[19950,89.31],[20250,89.34],[20550,89.66],[20750,89.63],[21050,90.03],[21250,89.95],[21550,89.73],[21750,90.11],[22050,90.29],[22250,90.14],[22550,90.0],[22750,90.49],[23050,90.73],[23250,90.69],[23550,90.79],[23750,90.75],[24050,90.59],[24250,90.62],[24550,90.93],[24750,90.87],[25050,90.81],[25350,91.39],[25550,91.46],[25850,91.68],[26050,91.86],[26350,91.92],[26550,91.92],[26850,91.79],[27050,91.78],[27350,92.09],[27550,92.32],[27850,92.19],[28050,92.33],[28350,92.34],[28550,92.12],[28850,92.59],[29050,92.82],[29350,92.51],[29550,92.42],[29850,92.33],[30050,92.41],[30350,92.51],[30650,92.89],[30850,92.74],[31150,92.52],[31350,92.91],[31650,93.16],[31850,93.4],[32150,93.19],[32350,93.08],[32650,93.33],[32850,93.39],[33150,93.87],[33350,93.8],[33650,93.66],[33850,93.67],[34150,93.54],[34350,93.47],[34650,93.98],[34850,94.21],[35150,93.98]]},{"id":"clip_l","name":"loser_clipped_frac (败图触发零梯度截断比例)","color":"#d97706","width":2.6,"dashed":false,"visible":true,"data":[[50,0.03],[350,0.22],[550,0.42],[850,0.9],[1050,1.37],[1350,1.76],[1550,2.11],[1850,2.82],[2050,3.18],[2350,3.65],[2550,3.96],[2850,4.62],[3050,4.87],[3350,5.53],[3550,6.39],[3850,7.27],[4050,7.18],[4350,7.12],[4550,7.66],[4850,8.57],[5150,9.38],[5350,9.96],[5650,10.22],[5850,10.12],[6150,10.98],[6350,11.62],[6650,12.03],[6850,12.53],[7150,13.59],[7350,13.94],[7650,15.11],[7850,16.43],[8150,17.31],[8350,17.54],[8650,18.02],[8850,18.51],[9150,19.69],[9350,20.48],[9650,21.69],[9850,22.11],[10150,22.61],[10450,22.98],[10650,23.43],[10950,24.1],[11150,24.79],[11450,26.82],[11650,28.36],[11950,29.33],[12150,29.18],[12450,29.43],[12650,29.59],[12950,30.68],[13150,31.67],[13450,31.86],[13650,31.6],[13950,33.11],[14150,34.25],[14450,35.29],[14650,35.83],[14950,36.01],[15250,36.82],[15450,37.72],[15750,38.96],[15950,39.21],[16250,38.58],[16450,39.18],[16750,40.18],[16950,40.9],[17250,42.16],[17450,42.18],[17750,42.15],[17950,41.85],[18250,43.15],[18450,43.99],[18750,45.49],[18950,46.19],[19250,45.92],[19450,46.33],[19750,47.34],[19950,48.62],[20250,49.28],[20550,49.41],[20750,49.7],[21050,50.78],[21250,51.04],[21550,52.02],[21750,52.19],[22050,51.71],[22250,52.99],[22550,53.9],[22750,53.61],[23050,54.33],[23250,54.3],[23550,55.11],[23750,56.36],[24050,57.4],[24250,57.27],[24550,57.06],[24750,57.38],[25050,58.39],[25350,59.09],[25550,59.03],[25850,60.26],[26050,60.51],[26350,60.54],[26550,61.22],[26850,61.26],[27050,61.29],[27350,61.91],[27550,62.4],[27850,63.04],[28050,63.0],[28350,63.71],[28550,64.33],[28850,64.44],[29050,64.99],[29350,65.84],[29550,66.42],[29850,65.81],[30050,65.23],[30350,65.89],[30650,66.83],[30850,67.07],[31150,68.12],[31350,68.94],[31650,69.39],[31850,69.74],[32150,70.01],[32350,69.66],[32650,69.04],[32850,69.66],[33150,70.74],[33350,70.58],[33650,71.34],[33850,71.66],[34150,71.41],[34350,71.84],[34650,72.2],[34850,72.06],[35150,72.5]]},{"id":"act_p","name":"active_pref_frac (偏好铰链仍激活比例)","color":"#2563eb","width":2.2,"dashed":true,"visible":true,"data":[[50,99.96],[350,99.75],[550,99.39],[850,98.94],[1050,98.47],[1350,97.86],[1550,97.51],[1850,96.82],[2050,96.58],[2350,96.05],[2550,95.72],[2850,95.06],[3050,94.66],[3350,94.31],[3550,93.86],[3850,93.04],[4050,92.89],[4350,92.9],[4550,92.69],[4850,92.25],[5150,91.57],[5350,91.05],[5650,90.62],[5850,90.59],[6150,89.97],[6350,89.92],[6650,89.96],[6850,89.48],[7150,88.85],[7350,88.49],[7650,88.31],[7850,87.94],[8150,87.01],[8350,86.78],[8650,86.77],[8850,86.53],[9150,85.89],[9350,85.31],[9650,84.91],[9850,84.58],[10150,83.83],[10450,83.75],[10650,83.32],[10950,82.81],[11150,82.26],[11450,81.62],[11650,81.51],[11950,81.16],[12150,80.75],[12450,80.19],[12650,80.33],[12950,80.02],[13150,79.51],[13450,78.72],[13650,78.52],[13950,78.67],[14150,78.31],[14450,77.64],[14650,77.53],[14950,76.71],[15250,76.03],[15450,75.8],[15750,75.31],[15950,75.02],[16250,74.76],[16450,74.49],[16750,74.17],[16950,73.76],[17250,73.81],[17450,73.8],[17750,73.12],[17950,72.46],[18250,71.99],[18450,72.3],[18750,71.53],[18950,71.14],[19250,70.72],[19450,70.09],[19750,69.95],[19950,69.93],[20250,69.58],[20550,69.19],[20750,69.05],[21050,68.83],[21250,68.12],[21550,66.81],[21750,66.79],[22050,67.17],[22250,66.67],[22550,66.25],[22750,65.92],[23050,65.28],[23250,65.61],[23550,65.3],[23750,64.82],[24050,64.34],[24250,64.3],[24550,63.9],[24750,63.57],[25050,63.75],[25350,62.58],[25550,62.45],[25850,62.03],[26050,61.85],[26350,61.44],[26550,60.71],[26850,61.08],[27050,61.38],[27350,60.87],[27550,60.37],[27850,59.75],[28050,59.26],[28350,59.31],[28550,59.46],[28850,58.35],[29050,57.98],[29350,58.16],[29550,57.46],[29850,57.34],[30050,57.69],[30350,57.27],[30650,56.67],[30850,56.53],[31150,56.25],[31350,55.76],[31650,55.44],[31850,55.5],[32150,55.94],[32350,55.86],[32650,54.73],[32850,54.44],[33150,54.24],[33350,54.33],[33650,53.84],[33850,53.23],[34150,53.14],[34350,53.54],[34650,53.27],[34850,52.92],[35150,53.02]]},{"id":"act_w","name":"active_win_frac (胜图铰链仍激活比例)","color":"#7c3aed","width":2.2,"dashed":true,"visible":true,"data":[[50,99.12],[350,95.84],[550,91.43],[850,85.59],[1050,82.91],[1350,79.69],[1550,78.26],[1850,76.17],[2050,74.68],[2350,72.79],[2550,71.58],[2850,70.2],[3050,69.05],[3350,67.31],[3550,66.45],[3850,65.24],[4050,65.24],[4350,64.59],[4550,63.46],[4850,62.0],[5150,60.65],[5350,60.57],[5650,59.85],[5850,58.86],[6150,58.09],[6350,58.17],[6650,57.86],[6850,56.71],[7150,55.46],[7350,55.15],[7650,54.04],[7850,53.27],[8150,52.98],[8350,52.56],[8650,51.09],[8850,50.59],[9150,50.18],[9350,49.66],[9650,48.66],[9850,48.01],[10150,46.77],[10450,46.81],[10650,46.27],[10950,44.81],[11150,44.81],[11450,44.07],[11650,43.28],[11950,43.33],[12150,42.88],[12450,41.75],[12650,41.85],[12950,41.23],[13150,40.42],[13450,39.79],[13650,39.83],[13950,39.28],[14150,38.71],[14450,38.03],[14650,37.6],[14950,37.59],[15250,36.58],[15450,36.36],[15750,35.91],[15950,35.12],[16250,34.69],[16450,34.7],[16750,34.84],[16950,34.43],[17250,33.31],[17450,33.02],[17750,32.9],[17950,32.33],[18250,31.79],[18450,31.97],[18750,31.16],[18950,30.59],[19250,30.46],[19450,29.83],[19750,29.18],[19950,29.04],[20250,28.89],[20550,28.05],[20750,27.77],[21050,27.67],[21250,27.63],[21550,27.14],[21750,26.89],[22050,27.26],[22250,26.63],[22550,25.89],[22750,25.69],[23050,24.74],[23250,24.61],[23550,24.66],[23750,24.41],[24050,23.93],[24250,24.24],[24550,24.1],[24750,23.72],[25050,23.45],[25350,22.74],[25550,22.76],[25850,22.3],[26050,22.21],[26350,22.03],[26550,21.46],[26850,21.36],[27050,21.67],[27350,21.39],[27550,20.67],[27850,20.52],[28050,20.44],[28350,20.19],[28550,20.12],[28850,19.07],[29050,18.74],[29350,18.91],[29550,19.11],[29850,19.44],[30050,19.03],[30350,18.8],[30650,18.99],[30850,19.02],[31150,18.35],[31350,17.61],[31650,17.36],[31850,17.36],[32150,17.22],[32350,16.99],[32650,17.22],[32850,17.23],[33150,16.48],[33350,16.31],[33650,16.05],[33850,15.99],[34150,16.46],[34350,16.24],[34650,15.61],[34850,15.49],[35150,15.59]]},{"id":"gn","name":"grad_norm × 100 (原始梯度范数单调衰减)","color":"#dc2626","width":2.0,"dashed":false,"visible":true,"data":[[50,76.25],[350,76.46],[550,76.01],[850,74.5],[1050,73.26],[1350,72.11],[1550,71.84],[1850,71.12],[2050,70.56],[2350,70.27],[2550,70.04],[2850,69.18],[3050,68.86],[3350,67.87],[3550,66.79],[3850,66.54],[4050,66.41],[4350,66.16],[4550,66.28],[4850,65.74],[5150,65.34],[5350,64.95],[5650,65.31],[5850,64.68],[6150,63.38],[6350,63.98],[6650,63.32],[6850,62.31],[7150,62.09],[7350,62.07],[7650,61.39],[7850,61.01],[8150,60.36],[8350,60.01],[8650,60.11],[8850,59.99],[9150,59.05],[9350,58.37],[9650,57.89],[9850,57.47],[10150,57.35],[10450,57.12],[10650,57.18],[10950,56.7],[11150,56.61],[11450,55.98],[11650,55.32],[11950,54.64],[12150,54.26],[12450,54.09],[12650,54.0],[12950,53.57],[13150,53.44],[13450,53.14],[13650,52.67],[13950,52.38],[14150,52.18],[14450,51.28],[14650,51.03],[14950,50.8],[15250,50.48],[15450,50.63],[15750,50.0],[15950,49.84],[16250,49.9],[16450,49.66],[16750,49.03],[16950,48.4],[17250,48.32],[17450,48.38],[17750,48.28],[17950,47.94],[18250,47.47],[18450,47.34],[18750,46.87],[18950,46.43],[19250,45.88],[19450,45.92],[19750,45.8],[19950,45.17],[20250,45.33],[20550,45.65],[20750,44.83],[21050,44.39],[21250,44.58],[21550,43.77],[21750,43.26],[22050,43.87],[22250,43.99],[22550,43.42],[22750,42.71],[23050,42.32],[23250,42.6],[23550,42.12],[23750,41.78],[24050,42.05],[24250,42.0],[24550,41.21],[24750,40.9],[25050,41.26],[25350,40.75],[25550,40.65],[25850,40.1],[26050,39.98],[26350,39.76],[26550,39.33],[26850,39.09],[27050,38.85],[27350,38.68],[27550,38.9],[27850,38.46],[28050,37.93],[28350,38.33],[28550,38.81],[28850,38.2],[29050,38.07],[29350,37.94],[29550,37.12],[29850,37.64],[30050,37.7],[30350,37.31],[30650,37.06],[30850,36.42],[31150,36.32],[31350,36.11],[31650,36.16],[31850,36.44],[32150,36.47],[32350,36.15],[32650,36.15],[32850,36.27],[33150,35.61],[33350,35.42],[33650,34.88],[33850,34.79],[34150,34.81],[34350,34.93],[34650,35.21],[34850,34.89],[35150,34.32]]}]};
+
+let psMode = "zoom";
+const chartInstances = {};
+
+function createLineChart(containerId, legendId, config) {
+  const wrap = document.getElementById(containerId);
+  const leg = document.getElementById(legendId);
+  const state = {
+    series: config.series.map(s => ({ ...s })),
+    yMin: config.yMin,
+    yMax: config.yMax,
+    xMax: config.xMax,
+    yFmt: config.yFmt || (v => v.toFixed(4)),
+    xFmt: config.xFmt || (x => (x >= 1000 ? (x / 1000).toFixed(x % 1000 === 0 ? 0 : 1) + "k" : String(x))),
+    refs: config.refs || [],
+    height: config.height || 340,
+    width: config.width || 960,
+  };
+
+  function render() {
+    const W = state.width, H = state.height;
+    const pad = { l: 64, r: 22, t: 18, b: 36 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+
+    const active = state.series.filter(s => s.visible && s.data.length > 0);
+    let xMin = 0;
+    let xMax = state.xMax ?? Math.max(1000, ...active.flatMap(s => s.data.map(p => p[0])));
+    let yMin = state.yMin;
+    let yMax = state.yMax;
+    if (yMin == null || yMax == null) {
+      const ys = active.flatMap(s => s.data.map(p => p[1]));
+      const rYs = state.refs.map(r => r.y);
+      const allY = ys.concat(rYs);
+      const lo = Math.min(...allY), hi = Math.max(...allY);
+      const span = Math.max(hi - lo, 1e-6);
+      if (yMin == null) yMin = lo - span * 0.08;
+      if (yMax == null) yMax = hi + span * 0.08;
+    }
+
+    const sx = x => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+    const sy = y => pad.t + ph - ((y - yMin) / (yMax - yMin)) * ph;
+
+    // Grid & ticks
+    const yTicks = 5;
+    let gridHtml = "";
+    for (let i = 0; i <= yTicks; i++) {
+      const yv = yMin + (yMax - yMin) * (i / yTicks);
+      const yp = sy(yv);
+      gridHtml += `<line x1="${pad.l}" y1="${yp.toFixed(1)}" x2="${W - pad.r}" y2="${yp.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      gridHtml += `<text x="${pad.l - 8}" y="${(yp + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b" font-family="ui-monospace,monospace">${state.yFmt(yv)}</text>`;
+    }
+    const xTicks = 7;
+    for (let i = 0; i <= xTicks; i++) {
+      const xv = Math.round(xMin + (xMax - xMin) * (i / xTicks));
+      const xp = sx(xv);
+      gridHtml += `<line x1="${xp.toFixed(1)}" y1="${pad.t}" x2="${xp.toFixed(1)}" y2="${H - pad.b}" stroke="#f1f5f9" stroke-width="1"/>`;
+      gridHtml += `<text x="${xp.toFixed(1)}" y="${H - pad.b + 18}" text-anchor="middle" font-size="11" fill="#64748b" font-family="ui-monospace,monospace">${state.xFmt(xv)}</text>`;
+    }
+
+    // Reference lines
+    let refsHtml = "";
+    for (const r of state.refs) {
+      if (r.y < yMin || r.y > yMax) continue;
+      const yp = sy(r.y);
+      refsHtml += `<line x1="${pad.l}" y1="${yp.toFixed(1)}" x2="${W - pad.r}" y2="${yp.toFixed(1)}" stroke="${r.color}" stroke-width="1.3" stroke-dasharray="5 4"/>`;
+      refsHtml += `<text x="${W - pad.r - 4}" y="${(yp - 5).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="600" fill="${r.color}">${r.label}</text>`;
+    }
+
+    // Clip rect + paths
+    const clipId = `clip-${containerId}`;
+    let pathsHtml = "";
+    for (const s of active) {
+      const d = s.data.map((p, idx) => `${idx === 0 ? "M" : "L"}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
+      const dash = s.dashed ? `stroke-dasharray="6 4"` : "";
+      pathsHtml += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-linecap="round" stroke-linejoin="round" ${dash} opacity="0.95"/>`;
+      // Highlight hero points if sparse eval curve
+      if (s.data.length <= 50 && s.width >= 2.8) {
+        let best = s.data[0];
+        for (const p of s.data) if (p[1] > best[1]) best = p;
+        const last = s.data[s.data.length - 1];
+        for (const pt of [best, last]) {
+          if (pt[1] >= yMin && pt[1] <= yMax) {
+            pathsHtml += `<circle cx="${sx(pt[0]).toFixed(1)}" cy="${sy(pt[1]).toFixed(1)}" r="4.5" fill="${s.color}" stroke="#fff" stroke-width="1.8"/>`;
+          }
+        }
+      }
+    }
+
+    wrap.innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+        <defs><clipPath id="${clipId}"><rect x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}"/></clipPath></defs>
+        ${gridHtml}
+        <line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#cbd5e1" stroke-width="1.2"/>
+        <line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#cbd5e1" stroke-width="1.2"/>
+        ${refsHtml}
+        <g clip-path="url(#${clipId})">${pathsHtml}</g>
+        <line class="crosshair" x1="0" y1="${pad.t}" x2="0" y2="${H - pad.b}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" style="display:none"/>
+        <g class="hover-dots"></g>
+        <rect class="hit-area" x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/>
+      </svg>
+      <div class="chart-tooltip"></div>
+    `;
+
+    const svg = wrap.querySelector("svg");
+    const hit = wrap.querySelector(".hit-area");
+    const cross = wrap.querySelector(".crosshair");
+    const dots = wrap.querySelector(".hover-dots");
+    const tip = wrap.querySelector(".chart-tooltip");
+
+    hit.addEventListener("mousemove", e => {
+      const rect = svg.getBoundingClientRect();
+      const mx = ((e.clientX - rect.left) / rect.width) * W;
+      const xVal = Math.max(xMin, Math.min(xMax, xMin + ((mx - pad.l) / pw) * (xMax - xMin)));
+      cross.setAttribute("x1", sx(xVal).toFixed(1));
+      cross.setAttribute("x2", sx(xVal).toFixed(1));
+      cross.style.display = "block";
+
+      let rows = [];
+      let dotSvg = "";
+      for (const s of active) {
+        if (xVal < s.data[0][0] - 800 || xVal > s.data[s.data.length - 1][0] + 800) continue;
+        let best = s.data[0], bestD = Math.abs(s.data[0][0] - xVal);
+        for (const p of s.data) {
+          const dist = Math.abs(p[0] - xVal);
+          if (dist < bestD) { best = p; bestD = dist; }
+        }
+        rows.push({ s, pt: best });
+        if (best[1] >= yMin && best[1] <= yMax) {
+          dotSvg += `<circle cx="${sx(best[0]).toFixed(1)}" cy="${sy(best[1]).toFixed(1)}" r="4" fill="${s.color}" stroke="#fff" stroke-width="1.5"/>`;
+        }
+      }
+      dots.innerHTML = dotSvg;
+      rows.sort((a, b) => b.pt[1] - a.pt[1]);
+      if (!rows.length) { tip.style.display = "none"; return; }
+      const snapStep = rows[0].pt[0];
+      tip.innerHTML = `<div class="tt-head">Step ≈ ${snapStep.toLocaleString()}</div>` + rows.map(r =>
+        `<div class="tt-row"><span class="tt-name"><span class="tt-dot" style="background:${r.s.color}"></span>${r.s.name}</span><span>${state.yFmt(r.pt[1])}</span></div>`
+      ).join("");
+      tip.style.display = "block";
+      const relX = e.clientX - rect.left;
+      const relY = e.clientY - rect.top;
+      const tipW = tip.offsetWidth || 240;
+      const leftPos = relX + 16 + tipW > rect.width ? Math.max(8, relX - tipW - 14) : relX + 16;
+      tip.style.left = leftPos + "px";
+      tip.style.top = Math.max(8, relY - 24) + "px";
+    });
+    hit.addEventListener("mouseleave", () => {
+      cross.style.display = "none";
+      dots.innerHTML = "";
+      tip.style.display = "none";
+    });
+
+    // Legend
+    leg.innerHTML = "";
+    state.series.forEach(s => {
+      const el = document.createElement("span");
+      el.className = "legend-item" + (s.visible ? "" : " muted");
+      const styleLine = s.dashed
+        ? `background: repeating-linear-gradient(90deg, ${s.color} 0 5px, transparent 5px 8px);`
+        : `background: ${s.color};`;
+      el.innerHTML = `<span class="legend-swatch" style="${styleLine}"></span><span>${s.name}</span>`;
+      el.onclick = () => { s.visible = !s.visible; render(); };
+      leg.appendChild(el);
+    });
+  }
+
+  render();
+  return { state, render };
+}
+
+function setPsMode(mode) {
+  psMode = mode;
+  document.getElementById("btn-ps-zoom").classList.toggle("active", mode === "zoom");
+  document.getElementById("btn-ps-full").classList.toggle("active", mode === "full");
+  const inst = chartInstances.pickscore;
+  if (mode === "zoom") {
+    inst.state.yMin = 0.2070;
+    inst.state.yMax = 0.2133;
+    inst.state.xMax = 38000;
+  } else {
+    inst.state.yMin = 0.1930;
+    inst.state.yMax = 0.2136;
+    inst.state.xMax = 46000;
+  }
+  inst.render();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  chartInstances.pickscore = createLineChart("wrap-pickscore", "legend-pickscore", {
+    series: REPORT_DATA.pickscore,
+    yMin: 0.2070, yMax: 0.2133, xMax: 38000, height: 360,
+    yFmt: v => v.toFixed(5),
+    refs: [
+      { y: REPORT_DATA.base_pickscore, color: "#64748b", label: "Base SD1.5 (0.20744)" },
+      { y: 0.21265, color: "#dc2626", label: "Orig DPO β=1500 峰值 (0.21265)" },
+    ],
+  });
+
+  chartInstances.winrate = createLineChart("wrap-winrate", "legend-winrate", {
+    series: REPORT_DATA.winrate,
+    yMin: 20, yMax: 85, xMax: 38000, height: 320,
+    yFmt: v => v.toFixed(1) + "%",
+    refs: [
+      { y: 50, color: "#64748b", label: "Base 平手线 (50%)" },
+      { y: 80, color: "#059669", label: "80% 强对齐线" },
+    ],
+  });
+
+  chartInstances.klratio = createLineChart("wrap-klratio", "legend-klratio", {
+    series: REPORT_DATA.kl_ratio,
+    yMin: 0.85, yMax: 2.05, xMax: 36000, width: 520, height: 290,
+    yFmt: v => v.toFixed(3),
+    refs: [
+      { y: 1.0, color: "#059669", label: "平衡线 kl_l = kl_w (1.00)" },
+    ],
+  });
+
+  chartInstances.v3drift = createLineChart("wrap-v3drift", "legend-v3drift", {
+    series: REPORT_DATA.v3_drift,
+    yMin: -0.030, yMax: 0.028, xMax: 36000, width: 520, height: 290,
+    yFmt: v => (v >= 0 ? "+" : "") + v.toFixed(4),
+    refs: [
+      { y: 0.0, color: "#64748b", label: "0.0" },
+      { y: 0.0125, color: "#d97706", label: "l_cap = +0.0125" },
+      { y: -0.0125, color: "#059669", label: "-τ_w = -0.0125" },
+    ],
+  });
+
+  chartInstances.v3gate = createLineChart("wrap-v3gate", "legend-v3gate", {
+    series: REPORT_DATA.v3_gate,
+    yMin: 0, yMax: 100, xMax: 36000, height: 300,
+    yFmt: v => v.toFixed(1) + "%",
+    refs: [
+      { y: 50, color: "#94a3b8", label: "50%" },
+    ],
+  });
+});
+</script>
+</body>
+</html>

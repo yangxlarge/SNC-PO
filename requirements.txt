@@ -1,0 +1,10 @@
+torch>=2.3.0
+torchvision>=0.18.0
+accelerate>=0.30.0
+diffusers>=0.29.0
+transformers>=4.41.0
+bitsandbytes>=0.43.0
+safetensors>=0.4.3
+Pillow>=10.0.0
+tqdm>=4.66.0
+tensorboard>=2.16.0
