@@ -377,6 +377,41 @@
   tr.row-hero:hover td { background: #d1fae5; }
   .pill-good { color: #047857; font-weight: 700; }
   .pill-bad { color: #dc2626; font-weight: 700; }
+  .tag-y { display:inline-block; padding:2px 7px; border-radius:999px; background:#ecfdf5; color:#047857; font-weight:700; font-size:12px; }
+  .tag-n { display:inline-block; padding:2px 7px; border-radius:999px; background:#fef2f2; color:#b91c1c; font-weight:700; font-size:12px; }
+  .tag-p { display:inline-block; padding:2px 7px; border-radius:999px; background:#fffbeb; color:#b45309; font-weight:700; font-size:12px; }
+  table.wrap-cells td { white-space: normal; line-height: 1.5; vertical-align: top; }
+  table.wrap-cells td:first-child { white-space: nowrap; }
+  .novelty-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .novelty-card {
+    background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 100%);
+    border: 1px solid var(--accent-border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .novelty-num {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--accent-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .novelty-card h4 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+  .novelty-card p { margin: 0; font-size: 13.8px; color: var(--ink-muted); }
+  .ref-list {
+    font-size: 13.2px;
+    color: var(--ink-muted);
+    line-height: 1.65;
+    padding-left: 20px;
+  }
+  .ref-list li { margin: 5px 0; }
 
   /* Interactive Charts */
   .chart-card {
@@ -527,6 +562,7 @@
       <a href="#motivation">问题动机</a>
       <a href="#method">方法设计</a>
       <a href="#derivation">严格数学推导</a>
+      <a href="#related">相关方法与创新</a>
       <a href="#curves">对比曲线</a>
       <a href="#tables">定量与显著性</a>
       <a href="#repo">数据与开源代码</a>
@@ -859,9 +895,215 @@
     </div>
   </section>
 
-  <!-- SECTION 4: INTERACTIVE COMPARISON CURVES -->
+  <!-- SECTION 4: RELATED OFFLINE DPO METHODS & NOVELTY PROOF -->
+  <section id="related">
+    <h2><span class="sec-num">04</span>相关离线 DPO 方法全景对比与核心创新（Novelty）论证</h2>
+    <p>
+      为清晰界定 <strong>SNC-PO v3</strong> 在扩散模型离线偏好对齐领域的学术定位与增量贡献，我们将当前已发表的代表性离线偏好优化方法划分为四大技术路线——<strong>基础扩散 ELBO/轨迹 DPO</strong>、<strong>无参考/非成对反馈方法</strong>、<strong>得分空间与护栏式扩散 DPO</strong>、以及 <strong>LLM 离线 DPO 稳定化变体</strong>——逐项对照其数学机制与核心局限。
+    </p>
+
+    <h3>4.1 与 11 种代表性已发表离线 DPO 方法的结构化能力矩阵</h3>
+    <div class="table-wrap">
+      <table class="wrap-cells">
+        <thead>
+          <tr>
+            <th>方法（发表出处）</th>
+            <th>纯离线 &amp; 零 RM</th>
+            <th>跨步 <code>ref_mse</code> 同方差归一化</th>
+            <th>阻断正交败图凹发散（AdamW 零梯度）</th>
+            <th>无 Sigmoid 精确自停止</th>
+            <th>50/50 败胜分工 + 凸胜图锚定</th>
+            <th>与 SNC-PO v3 的本质区别 / 遗留缺口</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Diffusion-DPO</strong><br>Wallace et al., CVPR'24</td>
+            <td><span class="tag-y">✓ 是</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td>直接对胜/败图同时用 ELBO 下界；跨步 60× 方差失衡、败图凹项 $-\|\delta_l\|^2$ 无限发散、Sigmoid 尾 + AdamW 驱动后期崩盘（<code>0.21265→0.19429</code>）。</td>
+          </tr>
+          <tr>
+            <td><strong>D3PO</strong><br>Yang et al., CVPR'24</td>
+            <td><span class="tag-p">△ 需轨迹采样</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td>把去噪视为多步 MDP 做轨迹级 DPO，需要在线/多步 rollout 缓存中间状态，仍沿用 Sigmoid 逻辑损失，未解决败图凹漂移与跨步异方差。</td>
+          </tr>
+          <tr>
+            <td><strong>InPO</strong><br>Lu et al., CVPR'25</td>
+            <td><span class="tag-p">△ 需 DDIM 反演</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td>通过重参数化 DDIM 反演定位偏好相关潜变量以提效；增加了反演计算开销，本质仍为 Sigmoid DPO，未解决长程多 epoch 败图 KL 失控。</td>
+          </tr>
+          <tr>
+            <td><strong>SPO</strong><br>Liang et al., CVPR'25</td>
+            <td><span class="tag-n">✗ 需步级 RM</span></td>
+            <td><span class="tag-p">△ 靠外部打分</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td>针对跨步偏好不一致，专门训练<strong>噪声图像步级偏好模型（Step-aware PM）</strong>并做在线重采样；无法用于零 Reward Model 的纯离线设定。</td>
+          </tr>
+          <tr>
+            <td><strong>MaPO</strong><br>Hong et al., AAAI'25</td>
+            <td><span class="tag-y">✓ 是</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-p">△ 先验项</span></td>
+            <td>去掉冻结参考模型 $p_{\mathrm{ref}}$ 缓解 reference mismatch，用无参考 margin Bradley-Terry 损失 + 先验保持项；缺少精确参考 KL 度量 $\delta=\epsilon_\theta-\epsilon_{\mathrm{ref}}$，未做跨步方差归一化且保留 Sigmoid 尾。</td>
+          </tr>
+          <tr>
+            <td><strong>Diffusion-KTO</strong><br>Li et al., NeurIPS'24</td>
+            <td><span class="tag-y">✓ 是（单图）</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td>面向非成对二元好/坏标签的前景效用最大化；缺少成对共享噪声 $(\epsilon, t)$ 带来的方差抵消，也无败图 KL 硬截断。</td>
+          </tr>
+          <tr>
+            <td><strong>DSPO</strong><br>Zhu et al., ICLR'25</td>
+            <td><span class="tag-y">✓ 是</span></td>
+            <td><span class="tag-p">△ 固定 $A(t)$</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-p">△ 隐式重加权</span></td>
+            <td>回到 score-matching 空间消除部分 ELBO 近似误差；但权重因子仍含连续非零的 $1-\sigma(\cdot)$ 尾部，仅用固定时间权重 $A(t)$ 而非逐样本实证后验方差 <code>ref_mse</code>，无败图 KL 截断与 50/50 预算约束。</td>
+          </tr>
+          <tr>
+            <td><strong>Diffusion-SDPO</strong><br>Fu et al., ECCV'26<br><code>arXiv:2511.03317</code></td>
+            <td><span class="tag-y">✓ 是</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-p">△ 仅平行投影</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-p">△ 保护胜图不退</span></td>
+            <td><strong>最接近的同期工作</strong>：用一阶对齐系数 $s_\mu=\mathrm{clip}(\frac{(1-\mu)\|g_w\|^2}{\langle g_w,g_l\rangle},0,1)$ 缩放败图梯度以保证胜图误差不增。<strong>核心盲区</strong>：当败图记忆与胜图正交（$\langle g_w, g_l\rangle \le 0$）时 $s_\mu=1$ 完全放行，仍留有 Sigmoid 尾与跨步 60× 异方差。</td>
+          </tr>
+          <tr>
+            <td><strong>DPOP (DPO-Positive)</strong><br>Pal et al., 2024 (LLM)</td>
+            <td><span class="tag-y">✓ 是</span></td>
+            <td><span class="tag-n">✗ LLM 专用</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-p">△ 仅防胜图跌破 0</span></td>
+            <td>在 $-\log\sigma$ 内部加 $\lambda\max(0, \Delta_w)$ 防止胜图似然低于参考模型；但外层仍是 Sigmoid、败图完全不封顶（高斯扩散下 $\|\delta_l\|^2$ 二次发散远猛于 LLM 线性 softmax），且只防胜图变差而不主动拉升胜图。</td>
+          </tr>
+          <tr>
+            <td><strong>IPO</strong><br>Azar et al., AISTATS'24 (LLM)</td>
+            <td><span class="tag-y">✓ 是</span></td>
+            <td><span class="tag-n">✗ LLM 专用</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-p">△ 二次回归</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td>用平方误差 $(m-\tau)^2$ 替换 $-\log\sigma$；但平方损失对称惩罚 $m &gt; \tau$（把已经学好的高置信样本<strong>往回拉</strong>），且无胜图锚定（$g \to 0$）与跨步归一化。</td>
+          </tr>
+          <tr>
+            <td><strong>SimPO</strong><br>Meng et al., NeurIPS'24 (LLM)</td>
+            <td><span class="tag-y">✓ 是</span></td>
+            <td><span class="tag-n">✗ 序列长度</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td><span class="tag-n">✗ Sigmoid</span></td>
+            <td><span class="tag-n">✗ 无</span></td>
+            <td>无参考、按 token 长度归一化并引入目标 margin $\gamma$；扩散模型固定分辨率下长度恒定但 <code>ref_mse(t)</code> 跨步差 60×，且 Sigmoid + 无参考机制直接照搬易致分布漂移。</td>
+          </tr>
+          <tr class="row-hero">
+            <td><strong>SNC-PO v3（本文）</strong><br><code>dlc1rxwky3ec47au</code></td>
+            <td><span class="tag-y">✓ 纯离线零 RM</span></td>
+            <td><span class="tag-y">✓ 逐样本 ref_mse</span></td>
+            <td><span class="tag-y">✓ 双门控精确 0 梯度</span></td>
+            <td><span class="tag-y">✓ 双 ReLU 自停止</span></td>
+            <td><span class="tag-y">✓ 50/50 强制凸分工</span></td>
+            <td><strong>同时闭合全部四个失稳缺口</strong>：零额外前向/反演/RM 开销，35,000 步全程 <code>kl_ratio=0.965&lt;1</code>、峰值胜率 <code>81.0%</code>、终局 <code>0.21272</code> 零崩盘。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.2 与最接近前沿工作的逐项深度辨析（为什么不是简单拼接？）</h3>
+    <div class="grid-2">
+      <div class="mini-card">
+        <h4>vs. Diffusion-SDPO (Fu et al., ECCV'26) — 最强同期护栏工作</h4>
+        <p>
+          <strong>表面相似</strong>：两者都指出“盲目拉大 margin 会拖垮胜图画质”，且都对败图分支施加保护。<br/>
+          <strong>本质分歧</strong>：Diffusion-SDPO 做的是<strong>梯度方向投影护栏</strong>——仅当败图梯度与胜图梯度夹角为正（$\langle g_w, g_l\rangle &gt; 0$，即败图直接抵消胜图更新）时按 $s_\mu$ 缩小败图步长。但正如我们在四模态分解中证明的，有限离线数据上最致命的败图记忆 $m_l$ 与胜图梯度<strong>近似正交</strong>（$\langle g_w, g_l\rangle \approx 0$），此时 $s_\mu = 1$ 护栏完全失效！相比之下，<strong>SNC-PO v3 的双条件截断 $(\tilde{\Delta}_l &lt; \frac{\tau}{2}) \land (\widetilde{\mathrm{KL}}_l &lt; \frac{\tau}{2})$ 在标量能量空间直接拦截一切方向（含完全正交方向）的败图漂移</strong>，并彻底移除 Sigmoid 尾以抵抗 AdamW 尺度放大。
+        </p>
+      </div>
+      <div class="mini-card">
+        <h4>vs. DSPO (ICLR'25) &amp; SPO (CVPR'25) — 得分空间与步级对齐</h4>
+        <p>
+          <strong>vs. SPO</strong>：SPO 为了解决不同噪声步 $t$ 信号不均衡，需要额外收集噪声图像偏好标签、训练专用步级偏好网络并在训练中在线重采样；SNC-PO v3 利用 Tweedie 后验方差恒等式，<strong>直接用本就已算出的 $\operatorname{sg}(\mathrm{ref\_mse}(t))$ 做逐样本无量纲同方差归一化</strong>，零额外前向、零 Reward Model 即实现跨 60× 异方差对齐。<br/>
+          <strong>vs. DSPO</strong>：DSPO 通过 score-matching 视角统一预训练与对齐目标，但仍保留了连续非零的 Sigmoid 权重 $1-\sigma(\cdot)$ 与全局时间权重 $A(t)$；SNC-PO v3 直接揭示了“Sigmoid 尾巴 + AdamW 归一化”在数百 epoch 离线小数据上的持续漂移机制，并用自停止双铰链精确截断梯度至 <code>0.0</code>。
+        </p>
+      </div>
+      <div class="mini-card">
+        <h4>vs. DPOP (Pal et al., 2024) — 胜图保护项的本质差异</h4>
+        <p>
+          <strong>表面相似</strong>：两者都引入了胜图相关的 $\max(0, \cdot)$ 铰链项。<br/>
+          <strong>三点本质不同</strong>：① DPOP 把胜图罚项塞在 $-\log\sigma(\cdot)$ <strong>内部</strong>，仍受 Sigmoid 尾部与 AdamW 漂移影响；SNC-PO v3 彻底删掉 Sigmoid，改为<strong>外置正交双铰链</strong>。② DPOP 的铰链阈值设在 $0$（仅在胜图比底模更差时才触发救火）；SNC-PO v3 的胜图目标设在 $-\tau_w = -0.0125$，在 $0 \to -0.0125$ 区间主动吸收 Pick-a-Pic 高美学先验 $g \to -b_g$，达标后精确停推。③ DPOP 完全不限制败图漂移，在高斯扩散二次反 KL（$-\|\delta_l\|^2$）下仍会爆炸；SNC-PO v3 用 50/50 败图半截断把败图锁死在 $\le 0.5\tau$。
+        </p>
+      </div>
+      <div class="mini-card">
+        <h4>vs. MaPO (AAAI'25) / IPO (AISTATS'24) / SimPO (NeurIPS'24)</h4>
+        <p>
+          <strong>vs. MaPO &amp; SimPO（无参考路线）</strong>：无参考方法虽然省去一次参考前向，但失去了精确定义单步转移 KL 的锚点 $\delta = \epsilon_\theta - \epsilon_{\mathrm{ref}}$，在 2,926 对小数据跑 384 epochs 时极易发生分布遗忘；SNC-PO v3 保留冻结参考模型，不仅精准度量 $\widetilde{\mathrm{KL}}_l$ 实施零梯度封顶，还借由 <code>ref_mse</code> 免费获得了逐样本同方差尺度。<br/>
+          <strong>vs. IPO（平方回归）</strong>：IPO 对 $m &gt; \tau$ 施加反向惩罚（把极易分辨的干净胜败对往回推），而 SNC-PO v3 的单侧铰链对所有已达标对输出严格零梯度，只保护不反推。
+        </p>
+      </div>
+    </div>
+
+    <h3>4.3 总结：证明 SNC-PO v3 不可替代性的四点核心 Novelty</h3>
+    <div class="novelty-grid">
+      <div class="novelty-card">
+        <div class="novelty-num">Novelty 01 · 机制诊断</div>
+        <h4>揭示扩散 DPO 四重耦合失稳根因与 AdamW 零梯度必要条件</h4>
+        <p>首次从实证与代数上把“败图 ELBO 反号凹项 $-\|\delta_l\|^2$、跨步 60× 异方差、Sigmoid 非零尾在 AdamW 下的满额步长放大、以及败图正交记忆漂移”统一到同一分析框架，证明在 AdamW 下仅靠减小梯度权重不够，必须构造精确 <code>0.0</code> 梯度自停止区。</p>
+      </div>
+      <div class="novelty-card">
+        <div class="novelty-num">Novelty 02 · 跨步几何</div>
+        <h4>零额外开销的逐样本 Fisher-Rao 后验方差归一化</h4>
+        <p>不同于依赖固定时间表权重 $A(t)$（DSPO）或训练外部步级打分器（SPO），直接复用参考模型单步残差 $s_t = \max(\operatorname{sg}(\mathrm{ref\_mse}), \epsilon_0)$，实现跨 $t \in [0,999]$ 的无量纲尺度不变性与单步梯度噪声同方差化。</p>
+      </div>
+      <div class="novelty-card">
+        <div class="novelty-num">Novelty 03 · 50/50 截断</div>
+        <h4>双条件零梯度败图半截断 + 50/50 非对称凸胜图强制分工</h4>
+        <p>同时对 $\tilde{\Delta}_l$ 与 $\widetilde{\mathrm{KL}}_l$ 设半额上限 $l_{\mathrm{cap}} = \frac{1}{2}\tau$ 且<strong>严格保持胜图不截断</strong>：既拦截了 Diffusion-SDPO 无法阻断的正交败图漂移，又在数学上强迫 $\ge 50\%$ 的偏好差距必须由严格凸的胜图改善完成（并用 <code>v1/v2/v3</code> 三代消融实证反证了截断胜图有害）。</p>
+      </div>
+      <div class="novelty-card">
+        <div class="novelty-num">Novelty 04 · 极限长程实证</div>
+        <h4>单损失突破双天花板并在 35,000 步（384 Epochs）实现零崩盘</h4>
+        <p>在无任何 RM 与外部增广技巧的严苛纯离线设定下，打破原版 DPO 与 Winner-SFT 双重上限（胜率 <code>81.0%</code>），且在 35k 步极长程训练中全程保持 <code>kl_ratio = 0.965 &lt; 1.0</code>、终局 <code>0.21272</code> 仍超过原版 DPO 峰值（<code>p &lt; 10⁻⁷</code> 显著优于未半截断的 <code>v1</code>）。</p>
+      </div>
+    </div>
+
+    <h3>4.4 参考文献（已核验已发表工作）</h3>
+    <ol class="ref-list">
+      <li><strong>Diffusion-DPO</strong>: B. Wallace, M. Dang, R. Rafailov, L. Zhou, A. Lou, S. Purushwalkam, S. Ermon, C. Xiong, S. Joty, N. Naik, <em>"Diffusion Model Alignment Using Direct Preference Optimization"</em>, CVPR 2024.</li>
+      <li><strong>D3PO</strong>: K. Yang, J. Tao, J. Lyu, C. Ge, J. Chen, Q. Li, W. Shen, X. Zhu, X. Li, <em>"Using Human Feedback to Fine-tune Diffusion Models without Any Reward Model"</em>, CVPR 2024.</li>
+      <li><strong>DSPO</strong>: H. Zhu, T. Xiao, V. Honavar, <em>"Direct Score Preference Optimization for Diffusion Models"</em>, ICLR 2025.</li>
+      <li><strong>MaPO</strong>: J. Hong, S. Paul, N. Lee, K. Kashyap, J. Thorne, J. Jeong, <em>"Margin-aware Preference Optimization for Aligning Diffusion Models without Reference"</em>, AAAI 2025.</li>
+      <li><strong>Diffusion-KTO</strong>: S. Li, K. Kallidromitis, A. Gokul, Y. Kato, K. Kozuka, <em>"Aligning Diffusion Models by Optimizing Human Utility"</em>, NeurIPS 2024.</li>
+      <li><strong>SPO</strong>: Z. Liang, Y. Yuan, S. Gu, B. Chen, T. Hang, J. Li, L. Zheng, <em>"Step-aware Preference Optimization: Aligning Preference with Denoising Performance at Each Step"</em>, CVPR 2025.</li>
+      <li><strong>InPO</strong>: Y. Lu, et al., <em>"InPO: Inversion Preference Optimization with Reparametrized DDIM for Efficient Diffusion Model Alignment"</em>, CVPR 2025.</li>
+      <li><strong>Diffusion-SDPO</strong>: M. Fu, G.-H. Wang, T. Cui, Q.-G. Chen, Z. Xu, W. Luo, K. Zhang, <em>"Safeguarded Direct Preference Optimization for Diffusion Models"</em>, arXiv:2511.03317 / ECCV 2026.</li>
+      <li><strong>DPOP</strong>: A. Pal, D. Karkhanis, S. Dooley, M. Roberts, S. Naidu, C. White, <em>"Smaug: Fixing Failure Modes of Preference Optimisation with DPO-Positive"</em>, arXiv:2402.13228, 2024.</li>
+      <li><strong>IPO</strong>: M. G. Azar, M. Rowland, B. Piot, D. Guo, D. Calandriello, M. Valko, R. Munos, <em>"A General Theoretical Paradigm to Understand Learning from Human Preferences"</em>, AISTATS 2024.</li>
+      <li><strong>SimPO</strong>: Y. Meng, M. Xia, D. Chen, <em>"SimPO: Simple Preference Optimization with a Reference-Free Reward"</em>, NeurIPS 2024.</li>
+    </ol>
+  </section>
+
+  <!-- SECTION 5: INTERACTIVE COMPARISON CURVES -->
   <section id="curves">
-    <h2><span class="sec-num">04</span>与全量 Baseline 对比曲线（真实 0 → 35,000 步实测数据）</h2>
+    <h2><span class="sec-num">05</span>与全量 Baseline 对比曲线（真实 0 → 35,000 步实测数据）</h2>
     <p>
       以下四组交互式图表全部直接嵌入自真实 8×L20X 训练与 500-prompt PickScore 评测日志（<strong>支持鼠标悬停查看精确对齐数值、点击图例隐藏/显示任意曲线</strong>）。
     </p>
@@ -932,11 +1174,11 @@
     </div>
   </section>
 
-  <!-- SECTION 5: TABLES & STATISTICAL SIGNIFICANCE -->
+  <!-- SECTION 6: TABLES & STATISTICAL SIGNIFICANCE -->
   <section id="tables">
-    <h2><span class="sec-num">05</span>定量对比总表与 500-Prompt 配对统计检验</h2>
+    <h2><span class="sec-num">06</span>定量对比总表与 500-Prompt 配对统计检验</h2>
 
-    <h3>5.1 标准基线与 SNC-PO 消融定量对比（同一 SD1.5 底模 · 同一 2,926 对训练数据 · 同一 500-Prompt 评测）</h3>
+    <h3>6.1 标准基线与 SNC-PO 消融定量对比（同一 SD1.5 底模 · 同一 2,926 对训练数据 · 同一 500-Prompt 评测）</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -1036,7 +1278,7 @@
       </table>
     </div>
 
-    <h3>5.2 500-Prompt 同种子配对 t 检验与 Head-to-Head 胜率</h3>
+    <h3>6.2 500-Prompt 同种子配对 t 检验与 Head-to-Head 胜率</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -1128,9 +1370,9 @@
     </div>
   </section>
 
-  <!-- SECTION 6: DATA, CONFIG & GITHUB REPO -->
+  <!-- SECTION 7: DATA, CONFIG & GITHUB REPO -->
   <section id="repo">
-    <h2><span class="sec-num">06</span>训练数据、实验配置与独立开源仓库</h2>
+    <h2><span class="sec-num">07</span>训练数据、实验配置与独立开源仓库</h2>
 
     <div class="callout">
       <div class="callout-title">独立开源代码仓库（含完整训练代码、500-prompt 评测与 8 项数学不变式单测）</div>

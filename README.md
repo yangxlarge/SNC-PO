@@ -85,7 +85,26 @@ Exact hyperparameters of our reference run (`dlc1rxwky3ec47au`): `lr = 3.2e-7` (
 
 ---
 
-## 4. Repository Structure
+## 4. Comparison with Related Offline DPO Methods (Novelty Summary)
+
+| Method | Pure Offline & Zero RM | Per-Sample `ref_mse(t)` Norm | Blocks Orthogonal Loser Drift (Exact 0 Grad) | No-Sigmoid Self-Stopping | 50/50 Asymmetric Winner-Loser Split |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Diffusion-DPO** (Wallace et al., CVPR'24) | Yes | No | No | No (Sigmoid) | No |
+| **D3PO** (Yang et al., CVPR'24) | Trajectory rollouts | No | No | No (Sigmoid) | No |
+| **InPO** (Lu et al., CVPR'25) | DDIM inversion | No | No | No (Sigmoid) | No |
+| **SPO** (Liang et al., CVPR'25) | No (Step-aware PM) | External scorer | No | No (Sigmoid) | No |
+| **MaPO** (Hong et al., AAAI'25) | Yes (ref-free) | No | No | No (Sigmoid) | Prior term only |
+| **Diffusion-KTO** (Li et al., NeurIPS'24) | Yes (binary) | No | No | No (Sigmoid) | No |
+| **DSPO** (Zhu et al., ICLR'25) | Yes | Fixed $A(t)$ | No | No (Sigmoid) | Implicit reweight |
+| **Diffusion-SDPO** (Fu et al., ECCV'26) | Yes | No | Parallel proj. only | No (Sigmoid) | Winner non-degrading |
+| **DPOP / IPO / SimPO** (LLM DPO, 2024) | Yes | No | No | IPO only (2-sided) | DPOP guards $\Delta_w > 0$ only |
+| **SNC-PO v3 (Ours)** | **Yes** | **Yes (0 extra cost)** | **Yes (dual gate)** | **Yes (two-hinge)** | **Yes (unclipped convex winner)** |
+
+See Section 04 of [`docs/snc_po_v3_report.html`](docs/snc_po_v3_report.html) for the full point-by-point mathematical comparison and references.
+
+---
+
+## 5. Repository Structure
 
 ```text
 SNC-PO/
@@ -106,7 +125,7 @@ SNC-PO/
 
 ---
 
-## 5. Quickstart
+## 6. Quickstart
 
 ### Install Dependencies
 ```bash
@@ -146,6 +165,6 @@ python3 eval_pickscore.py \
 
 ---
 
-## 6. Note on Limitations
+## 7. Note on Limitations
 
 SNC-PO v3's loser gate (`allow_l = (rel_dl < 0.0125) & (rel_kl_l < 0.0125)`) uses a fixed dimensionless relative threshold calibrated to SD1.5's distribution shift on Pick-a-Pic. When porting to substantially stronger base models, different parameterizations (e.g., Rectified Flow / FLUX), or tasks with much larger/smaller distributional shift, `tau` and `tau_l_clip` should be re-calibrated accordingly.
