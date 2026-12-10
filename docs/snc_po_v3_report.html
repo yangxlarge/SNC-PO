@@ -380,8 +380,15 @@
   .tag-y { display:inline-block; padding:2px 7px; border-radius:999px; background:#ecfdf5; color:#047857; font-weight:700; font-size:12px; }
   .tag-n { display:inline-block; padding:2px 7px; border-radius:999px; background:#fef2f2; color:#b91c1c; font-weight:700; font-size:12px; }
   .tag-p { display:inline-block; padding:2px 7px; border-radius:999px; background:#fffbeb; color:#b45309; font-weight:700; font-size:12px; }
-  table.wrap-cells td { white-space: normal; line-height: 1.5; vertical-align: top; }
-  table.wrap-cells td:first-child { white-space: nowrap; }
+  table.wrap-cells { table-layout: fixed; width: 100%; font-size: 13px; }
+  table.wrap-cells th, table.wrap-cells td { white-space: normal; line-height: 1.48; vertical-align: top; padding: 8px 8px; }
+  table.wrap-cells th:nth-child(1) { width: 15%; }
+  table.wrap-cells th:nth-child(2) { width: 10%; }
+  table.wrap-cells th:nth-child(3) { width: 11%; }
+  table.wrap-cells th:nth-child(4) { width: 11%; }
+  table.wrap-cells th:nth-child(5) { width: 10%; }
+  table.wrap-cells th:nth-child(6) { width: 11%; }
+  table.wrap-cells th:nth-child(7) { width: 32%; }
   .novelty-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
