@@ -165,6 +165,15 @@ python3 eval_pickscore.py \
 
 ---
 
-## 7. Note on Limitations
+## 7. Extension to Flow Matching (FLUX.1 / SD3.5)
+
+`snc_po_loss_and_stats` uses `.flatten(1).mean(dim=1)` and is completely agnostic to both architecture (U-Net 4D `(2B, C, H, W)` vs DiT/MMDiT 3D packed tokens `(2B, L, D)`) and parameterization:
+
+- For **Rectified Flow / Flow Matching** ($x_t = (1-t)x_0 + t\epsilon$, target velocity $u^* = \epsilon - x_0$), pass `(v_policy, v_ref, u_target)` directly into `snc_po_loss_and_stats` — `ref_mse(t)` automatically estimates the conditional velocity posterior variance $\frac{1}{D}\operatorname{tr}\operatorname{Cov}(u^*|x_t)$ across $t \in (0, 1)$.
+- For 12B **FLUX.1-dev** LoRA training, load a single frozen backbone (`disable_adapter()` for $v_{\mathrm{ref}}$), pass identical `guidance` vectors to policy and reference, keep the 50/50 split $\tau_w = \tau_l^{\mathrm{clip}} = 0.5\tau$, and calibrate $\tau$ (e.g., `0.010–0.020`) to the stronger base model.
+
+---
+
+## 8. Note on Limitations
 
 SNC-PO v3's loser gate (`allow_l = (rel_dl < 0.0125) & (rel_kl_l < 0.0125)`) uses a fixed dimensionless relative threshold calibrated to SD1.5's distribution shift on Pick-a-Pic. When porting to substantially stronger base models, different parameterizations (e.g., Rectified Flow / FLUX), or tasks with much larger/smaller distributional shift, `tau` and `tau_l_clip` should be re-calibrated accordingly.

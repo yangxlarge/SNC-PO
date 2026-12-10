@@ -896,6 +896,60 @@
       $$d_k = \min\!\left(0.995,\; \frac{1 + k}{10 + k}\right), \qquad \theta^{\mathrm{EMA}}_k = d_k\,\theta^{\mathrm{EMA}}_{k-1} + (1 - d_k)\,\theta_k$$
     </div>
 
+    <h3>3.6 向 Flow Matching / Rectified Flow（FLUX.1、SD3 / SD3.5）的无缝推广与工程适配</h3>
+    <p>
+      <strong>SNC-PO v3 的数学结构与骨干网络（U-Net / DiT / MMDiT）及扩散参数化方式完全解耦</strong>，可直接推广至 FLUX.1、SD3 / SD3.5 等 Rectified Flow / Flow Matching 模型。在前向直线插值 $x_t = (1-t)x_0 + t\epsilon$（$t \in (0, 1)$）与目标速度场 $u^* = \epsilon - x_0$ 下，只需将 $(\epsilon_\theta, \epsilon_{\mathrm{ref}}, \epsilon)$ 逐项替换为 $(v_\theta, v_{\mathrm{ref}}, u^*)$：
+    </p>
+    <div class="math-box">
+      $$\delta_\theta(x_t, c, t) \triangleq v_\theta(x_t, c, t) - v_{\mathrm{ref}}(x_t, c, t), \qquad e(x_t, c, t) \triangleq v_{\mathrm{ref}}(x_t, c, t) - u^*$$
+      $$\Delta_\theta(x_t, u^*) = \|v_\theta - u^*\|^2 - \|v_{\mathrm{ref}} - u^*\|^2 = 2\langle \delta_\theta, e\rangle + \|\delta_\theta\|^2, \qquad s_t = \max\!\big(\operatorname{sg}(\|e\|^2),\, \epsilon_0\big)$$
+    </div>
+    <p>
+      在 Rectified Flow 中，理论最优速度场满足 $v^*(x_t) = \mathbb{E}[\epsilon - x_0 \mid x_t]$，因此 $\|e\|^2 = \|v_{\mathrm{ref}}(x_t) - u^*\|^2$ 依然是精确的条件后验方差估计 $\frac{1}{D}\operatorname{tr}\operatorname{Cov}(u^* \mid x_t)$。并且 Flow Matching 的后验方差呈“中间大（$t \approx 0.5$）、两端小（$t \to 0, 1$）”的倒 U 型分布，逐样本 <code>ref_mse(t)</code> 归一化能够<strong>自动适配该曲线</strong>而无需人工构造时间加权 $A(t)$。开源仓库的 <code>snc_po/loss.py</code> 已通过 <code>.flatten(1).mean(dim=1)</code> 原生同时支持 4D U-Net 潜变量与 3D DiT/FLUX packed token 序列。
+    </p>
+    <div class="table-wrap">
+      <table class="wrap-cells">
+        <thead>
+          <tr>
+            <th style="width:18%;">适配维度</th>
+            <th style="width:32%;">SD1.5（本文实测基线）</th>
+            <th style="width:50%;">FLUX.1 / SD3.5（Flow Matching）推荐适配方案</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>输出张量形态</strong></td>
+            <td>4D 潜空间 <code>(2B, 4, 64, 64)</code></td>
+            <td>同时支持 4D 潜变量与 FLUX/DiT 打包后的 3D token <code>(2B, L, D)</code>，<code>snc_po_loss_and_stats(v_pol, v_ref, eps - x0)</code> 零改动直接调用。</td>
+          </tr>
+          <tr>
+            <td><strong>显存与参考模型</strong></td>
+            <td>0.86B 全参 + 独立冻结 <code>reference</code></td>
+            <td>12B FLUX.1-dev 推荐用 <strong>LoRA</strong>：仅加载一份冻结主干，<code>disable_adapter()</code> 前向得 $v_{\mathrm{ref}}$、启用 adapter 得 $v_\theta$，显存省半；EMA 仅维护几十 MB LoRA 影子权重。</td>
+          </tr>
+          <tr>
+            <td><strong>时间步与 Guidance</strong></td>
+            <td>离散均匀 $t \sim \mathcal{U}\{0,\dots,999\}$，标准双分支 CFG</td>
+            <td>沿用底模预训练连续时间步分布（如 Logit-Normal / shifted schedule）；对 guidance-distilled 的 <strong>FLUX.1-dev</strong>，Policy 与 Reference 须传入一致的 <code>guidance</code> 嵌入（如 <code>3.5</code>）。</td>
+          </tr>
+          <tr>
+            <td><strong>$(\tau, \tau_l^{\mathrm{clip}})$ 标定</strong></td>
+            <td>$\tau = 0.025,\; \tau_w = \tau_l^{\mathrm{clip}} = 0.0125$</td>
+            <td>强底模在通用美学任务上合理偏移更小，建议从 $\tau \in [0.010, 0.020]$ 起步，<strong>严格保持 $\tau_w = \tau_l^{\mathrm{clip}} = 0.5\,\tau$ 的 50/50 比例不变</strong>，并据 Step-0 <code>ref_mse</code> 设 <code>ref_floor</code>。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+<pre><code># Drop-in Flow Matching / FLUX.1-dev usage (3D packed tokens or 4D latents, zero loss changes)
+# x_t = (1 - t) * x_0 + t * eps, target velocity u_target = eps - x_0 (stacked [win, lose])
+with torch.no_grad():
+    with model.disable_adapter():   # reuse single 12B FLUX backbone as frozen reference
+        v_ref = model(x_t, timestep=t, guidance=g_vec, **cond).sample
+v_pol = model(x_t, timestep=t, guidance=g_vec, **cond).sample
+loss, metrics, _ = snc_po_loss_and_stats(
+    v_pol, v_ref, u_target, tau_l=0.015, tau_w=0.0075, tau_l_clip=0.0075, lambda_win=0.5
+)</code></pre>
+
     <div class="callout callout-warn">
       <div class="callout-title">理论边界与局限性说明（科学诚实备注）</div>
       虽然 <code>SNC-PO v3</code> 在 SD1.5 + Pick-a-Pic 35,000 步长程实验中显著超越原版 Diffusion-DPO 与 Winner-SFT（<code>81.0%</code> 最高胜率、<code>0.21272</code> 终局零崩盘），但从严格第一性原理审视，其败图截断门槛 <code>l_cap = 0.0125</code> 仍是一个<strong>与任务分布偏移量相关的经验常数</strong>（贴合 SD1.5 $\to$ Pick-a-Pic 约 <code>1.25%</code> 的相对得分偏移）。若迁移至更强底模（如 FLUX / SD3.5 Rectified Flow）或更大分布跨度的任务，需要重新标定 $\tau$ 与 $\tau_l^{\mathrm{clip}}$。
@@ -1408,15 +1462,15 @@
     </div>
 
     <h3>核心 Loss 实现代码（与 <code>dlc1rxwky3ec47au</code> 逐比特一致，见 <code>snc_po/loss.py</code>）</h3>
-<pre><code># Exact float32 drift decomposition (no catastrophic cancellation)
+<pre><code># Exact float32 drift decomposition (supports 4D U-Net &amp; 3D FLUX/DiT tokens)
 delta = policy_f - reference_f
 ref_err = reference_f - noise_f
-kl_mse = delta.square().mean(dim=(1, 2, 3))
-drift = 2.0 * (delta * ref_err).mean(dim=(1, 2, 3)) + kl_mse
+kl_mse = delta.square().flatten(1).mean(dim=1)
+drift = 2.0 * (delta * ref_err).flatten(1).mean(dim=1) + kl_mse
 
 drift_w, drift_l = drift.chunk(2)
 kl_w, kl_l = kl_mse.chunk(2)
-scale_w, scale_l = ref_err.square().mean(dim=(1, 2, 3)).detach().clamp_min(0.01).chunk(2)
+scale_w, scale_l = ref_err.square().flatten(1).mean(dim=1).detach().clamp_min(0.01).chunk(2)
 
 rel_dw, rel_dl = drift_w / scale_w, drift_l / scale_l
 rel_kl_l = kl_l / scale_l

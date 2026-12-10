@@ -28,10 +28,14 @@ def snc_po_loss_and_stats(
 ):
     """Compute SNC-PO loss and exact per-pair diagnostics in float32.
 
+    Supports both DDPM epsilon-prediction `(2*B, C, H, W)` (e.g. SD1.5 / SDXL U-Net) and
+    Rectified Flow / Flow Matching velocity-prediction `(2*B, L, D)` or `(2*B, C, H, W)`
+    (e.g. FLUX.1 / SD3.5 DiT/MMDiT) by passing `(v_policy, v_ref, noise - x0)`.
+
     Args:
-        policy: Policy U-Net noise predictions stacked as `[winners, losers]` of shape `(2*B, C, H, W)`.
-        reference: Frozen reference U-Net noise predictions stacked as `[winners, losers]` `(2*B, C, H, W)`.
-        noise: Shared forward diffusion Gaussian noise stacked as `[eps, eps]` `(2*B, C, H, W)`.
+        policy: Policy predictions stacked as `[winners, losers]` along dim 0 (shape `(2*B, ...)`).
+        reference: Frozen reference predictions stacked as `[winners, losers]` (shape `(2*B, ...)`).
+        noise: Shared target tensor (`eps` for DDPM, `eps - x_0` for Flow Matching) stacked as `[target_w, target_l]` (shape `(2*B, ...)`).
         tau_l: Target contrastive relative margin (`m* = tau_l`, default `0.025`).
         tau_w: Target winner improvement margin (default `0.0125 = 0.5 * tau_l`).
         lambda_win: Weight on the orthogonal winner-distribution hinge (default `0.5`).
@@ -55,10 +59,11 @@ def snc_po_loss_and_stats(
     ref_err = reference_f - noise_f
 
     # Exact float32 MSEs & direct inner product to avoid catastrophic cancellation of (policy_mse - ref_mse).
-    policy_mse = (policy_f - noise_f).square().mean(dim=(1, 2, 3))
-    ref_mse = ref_err.square().mean(dim=(1, 2, 3))
-    kl_mse = delta.square().mean(dim=(1, 2, 3))
-    lin_err = 2.0 * (delta * ref_err).mean(dim=(1, 2, 3))
+    # `.flatten(1).mean(dim=1)` works identically for 4D U-Net latents (2B, C, H, W) and 3D DiT/FLUX tokens (2B, L, D).
+    policy_mse = (policy_f - noise_f).square().flatten(1).mean(dim=1)
+    ref_mse = ref_err.square().flatten(1).mean(dim=1)
+    kl_mse = delta.square().flatten(1).mean(dim=1)
+    lin_err = 2.0 * (delta * ref_err).flatten(1).mean(dim=1)
     drift = lin_err + kl_mse
 
     drift_w, drift_l = drift.chunk(2)

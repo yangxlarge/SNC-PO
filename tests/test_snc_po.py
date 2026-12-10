@@ -133,7 +133,24 @@ def test_math_invariants():
     loss_h2.backward()
     assert loss_h2.item() == 0.0 and pol_h2.grad.abs().max().item() == 0.0
 
-    print("ALL 8 SNC-PO mathematical & EMA invariants PASSED!")
+    # 9) Flow Matching / FLUX 3D packed token compatibility (2*B, L, D) with v_target = eps - x_0
+    L, D = 128, 64
+    v_target = torch.randn(2 * B, L, D)
+    v_ref = v_target + 0.35 * torch.randn(2 * B, L, D)
+    ev_w, ev_l = (v_ref - v_target).chunk(2)
+    v_pol = v_ref.clone()
+    v_pol[B:] = v_ref[B:] + 0.05 * ev_l  # exceeds 0.0125 loser half-clip
+    v_pol.requires_grad_(True)
+    loss_fm, m_fm, _ = snc_po_loss_and_stats(
+        v_pol, v_ref, v_target, tau_l=tau_l, tau_w=tau_w, lambda_win=lam_w, ref_floor=ref_floor,
+        symmetric_clip=False, tau_l_clip=tau_w,
+    )
+    loss_fm.backward()
+    assert v_pol.grad[B:].abs().max().item() == 0.0, "Flow Matching 3D loser half-clip must yield exact 0.0 grad"
+    assert v_pol.grad[:B].abs().max().item() > 0.0, "Flow Matching 3D winner grad must remain active"
+    assert abs(m_fm[1].item() - tau_w) < 1e-6
+
+    print("ALL 9 SNC-PO mathematical, EMA & Flow Matching (3D/4D) invariants PASSED!")
 
 
 if __name__ == "__main__":
